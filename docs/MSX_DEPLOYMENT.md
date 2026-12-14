@@ -12,6 +12,12 @@ The diagnostics page reports detected platform APIs, MSX launch marker, native H
 
 The MSX build sends `Cache-Control: no-store` and `CDN-Cache-Control: no-store`, plus `X-Robots-Tag: noindex, nofollow, noarchive`. The build does not register a service worker. These headers ask browsers and intermediary caches not to retain responses and tell search crawlers not to index the site. They do not make the URL private or add a password. Anyone with the URL can open it.
 
+## EPG request fallback
+
+The MSX build can use a small EPG relay when a browser blocks a supported feed because of CORS. By default, the app requests the provider directly first and retries through the relay only after a network-level failure. An option in Program Guide settings can make MSX use the relay first. This setting and relay configuration are absent from the standalone Tizen build.
+
+The relay accepts only the Sharavoz and Uspeh EPG source IDs; it does not accept arbitrary URLs and does not handle playlists. It streams responses with a 500 MiB maximum and permits up to 100 requests per client IP per UTC day. The daily counter stores a hash of the IP, not the raw address. A home network shares one allowance, while a changing mobile IP may receive a new one. The app still parses and caches guide data locally.
+
 ## Build and local validation
 
 ```powershell
@@ -20,6 +26,6 @@ $env:MSX_BASE_URL = 'https://your-host.example'
 npm run build:msx
 ```
 
-The deployable static site is `build/msx`. `MSX_BASE_URL` must be an HTTPS origin without a path so generated references stay rooted correctly.
+The deployable static site is `build/msx`. `MSX_BASE_URL` must be an HTTPS origin without a path so generated references stay rooted correctly. `EPG_RELAY_URL` is optional and enables the MSX-only direct-first fallback setting.
 
 No provider URLs, tokens, settings or local data belong in the generated bundle.

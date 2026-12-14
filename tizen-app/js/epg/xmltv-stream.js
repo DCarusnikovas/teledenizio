@@ -161,9 +161,20 @@
     });
   }
   function loadXmltv(url, source, sourceIndex, sourceCount, onProgress, options) {
-    var parser = makeParser(options);
-    if (root.fetch) return fetchStream(url, parser, source, sourceIndex, sourceCount, onProgress);
-    return xhrFallback(url, parser, source, sourceIndex, sourceCount, onProgress);
+    options = options || {};
+    function loadFrom(target) {
+      var parser = makeParser(options);
+      if (root.fetch) return fetchStream(target, parser, source, sourceIndex, sourceCount, onProgress);
+      return xhrFallback(target, parser, source, sourceIndex, sourceCount, onProgress);
+    }
+    var fallbackUrl = options.fallbackUrl && options.fallbackUrl !== url ? options.fallbackUrl : '';
+    if (!fallbackUrl) return loadFrom(url);
+    if (options.preferFallback) return loadFrom(fallbackUrl);
+    return loadFrom(url).catch(function (error) {
+      var message = String(error && error.message || ''), networkFailure = error && error.name === 'TypeError' || message === tr('xmltvLoadFailed') || /failed to fetch|networkerror|network request failed|load failed/i.test(message);
+      if (!networkFailure) throw error;
+      return loadFrom(fallbackUrl);
+    });
   }
   root.TeledenizioXMLTV = { load:loadXmltv };
 })(window);

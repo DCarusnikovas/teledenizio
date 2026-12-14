@@ -6,6 +6,7 @@
 !/package.json
 !/scripts/
 !/scripts/*.cjs
+!/scripts/epg-relay.mjs
 !/.github/
 !/.github/workflows/
 !/.github/workflows/*.yml

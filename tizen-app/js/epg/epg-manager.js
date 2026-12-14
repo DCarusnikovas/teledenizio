@@ -149,6 +149,17 @@
     var values = { '6h':6, '12h':12, '18h':18, daily:24, '2d':48, '3d':72, '4d':96, '5d':120, '6d':144, '7d':168 };
     return (values[source.updateFrequency] || 24) * 3600000;
   }
+  function relaySourceUrl(url) {
+    var config = root.TELEDENIZIO_CONFIG, base = config && String(config.epgRelayUrl || '').replace(/\/+$/, '');
+    if (!base) return '';
+    try {
+      var parsed = new URL(url), host = parsed.hostname.toLowerCase(), path = parsed.pathname.replace(/\/+$/, '').toLowerCase();
+      if (parsed.search || parsed.username || parsed.password) return '';
+      if (host === 'iptv-content.rv77.pw' && path === '/guide.xml') return base + '/?source=sharavoz';
+      if (host === 'epg.uspeh.my' && path === '/epg.xml.gz') return base + '/?source=uspeh';
+    } catch (_) {}
+    return '';
+  }
   function calculateTimeOffset(source) {
     if (!source || source.timeOffsetEnabled === false) return 0;
     return (Number(source.timeOffset) || 0) + (Number(source.dstOffset) || 0);
@@ -172,7 +183,7 @@
     return selected.reduce(function (promise, source, index) {
       return promise.then(function (feeds) {
       var matchMode = localStorage.getItem('teledenizio.epgMatchMode') || 'auto', channelMatcher = createChannelMatcher(channels, matchMode);
-      return root.TeledenizioXMLTV.load(source.url, source, index, selected.length, function (update) { publishProgress(Object.assign({ active:true }, update)); }, { channelMatcher:channelMatcher }).then(function (feed) {
+      return root.TeledenizioXMLTV.load(source.url, source, index, selected.length, function (update) { publishProgress(Object.assign({ active:true }, update)); }, { channelMatcher:channelMatcher, fallbackUrl:relaySourceUrl(source.url), preferFallback:localStorage.getItem('teledenizio.epgRelayAlways') === 'true' }).then(function (feed) {
             var manualOffset = calculateTimeOffset(source);
             feed.sourceId = source.id; feed.sourceName = source.name; feed.timeOffset = manualOffset; feed.dstOffset = 0; source.lastUpdated = Date.now(); source.lastSizeBytes = Number(feed.xmlSizeBytes) || 0; source.xmltvChannelCount = Number(feed.xmltvChannelCount) || 0; source.xmltvProgrammeRecords = Number(feed.xmltvProgrammeRecords) || 0; source.storedProgrammeCount = Number(feed.storedProgrammeCount) || 0; source.programmeLimitDropped = Number(feed.programmeLimitDropped) || 0; source.irrelevantProgrammeCount = Number(feed.irrelevantProgrammeCount) || 0; source.outsideWindowProgrammeCount = Number(feed.outsideWindowProgrammeCount) || 0; source.invalidProgrammeCount = Number(feed.invalidProgrammeCount) || 0; source.lastError = ''; feeds.push(feed);
             var guideChannels = Object.keys(feed.programsById).length, programmeTotal = Object.keys(feed.programsById).reduce(function (sum, id) { return sum + feed.programsById[id].length; }, 0);
@@ -229,5 +240,5 @@
       });
     });
   }
-  root.TeledenizioEPG = { readSources:readSources, writeSources:writeSources, refresh:refresh, normalize:normalize, chooseFeed:chooseFeed, calculateTimeOffset:calculateTimeOffset, createChannelMatcher:createChannelMatcher, getProgress:function () { return Object.assign({}, progressState); } };
+  root.TeledenizioEPG = { readSources:readSources, writeSources:writeSources, refresh:refresh, normalize:normalize, chooseFeed:chooseFeed, calculateTimeOffset:calculateTimeOffset, createChannelMatcher:createChannelMatcher, relaySourceUrl:relaySourceUrl, getProgress:function () { return Object.assign({}, progressState); } };
 })(window);

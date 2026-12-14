@@ -187,6 +187,10 @@
             <option value="normalized-name" data-i18n="epgMatchNormalizedName">Имя с нормализацией</option>
             <option value="name-hd-sd" data-i18n="epgMatchQualityFallback">Имя + запасное совпадение HD/SD</option>
           </select>
+          <div id="epg-relay-setting" class="hidden">
+            <label class="synthetic-guide-toggle"><input id="settings-epg-relay-always" type="checkbox"><span data-i18n="epgRelayAlwaysLabel">Always use the EPG relay</span></label>
+            <p class="synthetic-guide-help" data-i18n="epgRelayHelp">When off, try the EPG source directly first and use the relay only if the browser blocks it. This applies only to the supported EPG templates.</p>
+          </div>
           <label class="synthetic-guide-toggle"><input id="settings-synthetic-guide" type="checkbox"><span data-i18n="syntheticGuideLabel">Создавать временную сетку, если EPG не найден</span></label>
           <p class="synthetic-guide-help" data-i18n="syntheticGuideHelp">Показывает почасовые условные интервалы без названий передач. Архив по ним недоступен.</p>
           <div id="epg-progress" class="epg-progress hidden" role="status" aria-live="polite"><div class="epg-progress-label"><span id="epg-progress-text"></span><strong id="epg-progress-percent">0%</strong></div><div id="epg-progress-track" class="epg-progress-track" role="progressbar" aria-label="Загрузка EPG" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="epg-progress-value"></span></div></div>

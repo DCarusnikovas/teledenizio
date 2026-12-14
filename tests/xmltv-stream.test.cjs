@@ -39,6 +39,31 @@ test('streams XMLTV in small chunks, keeps raw display names and parses UTC time
   assert.ok(Math.abs(feed.programsById['19159'][0].start - start) < 1000);
 });
 
+test('tries a configured EPG relay after a direct browser fetch is blocked', async () => {
+  const now = Date.now(), start = now - 60_000, stop = now + 3_540_000;
+  const xml = '<tv><channel id="relay"><display-name>Relay News</display-name></channel><programme start="' + xmltvTime(start) + '" stop="' + xmltvTime(stop) + '" channel="relay"><title>Relay programme</title></programme></tv>';
+  const bytes = new TextEncoder().encode(xml), requests = [];
+  const app = loadBrowserScript(path.join(root, 'tizen-app/js/epg/xmltv-stream.js'), {
+    fetch: async url => {
+      requests.push(url);
+      if (url === 'https://provider.invalid/guide.xml') throw new TypeError('Failed to fetch');
+      return { ok:true, headers:{ get(name) { return name.toLowerCase() === 'content-length' ? String(bytes.length) : 'application/xml'; } }, body:{ getReader() { let sent = false; return { async read() { if (sent) return { done:true }; sent = true; return { done:false, value:bytes }; } }; } } };
+    }
+  });
+  const feed = await app.TeledenizioXMLTV.load('https://provider.invalid/guide.xml', { name:'fixture' }, 0, 1, () => {}, { fallbackUrl:'https://relay.invalid/?source=sharavoz' });
+  assert.deepEqual(requests, ['https://provider.invalid/guide.xml', 'https://relay.invalid/?source=sharavoz']);
+  assert.equal(feed.programsById.relay[0].title, 'Relay programme');
+});
+
+test('can prefer the configured EPG relay without first contacting the provider', async () => {
+  const now = Date.now(), xml = '<tv><channel id="relay"><display-name>Relay News</display-name></channel><programme start="' + xmltvTime(now - 60_000) + '" stop="' + xmltvTime(now + 3_540_000) + '" channel="relay"><title>Show</title></programme></tv>', bytes = new TextEncoder().encode(xml), requests = [];
+  const app = loadBrowserScript(path.join(root, 'tizen-app/js/epg/xmltv-stream.js'), {
+    fetch: async url => { requests.push(url); return { ok:true, headers:{ get() { return String(bytes.length); } }, body:{ getReader() { let sent = false; return { async read() { if (sent) return { done:true }; sent = true; return { done:false, value:bytes }; } }; } } }; }
+  });
+  await app.TeledenizioXMLTV.load('https://provider.invalid/guide.xml', { name:'fixture' }, 0, 1, () => {}, { fallbackUrl:'https://relay.invalid/?source=sharavoz', preferFallback:true });
+  assert.deepEqual(requests, ['https://relay.invalid/?source=sharavoz']);
+});
+
 test('retains only playlist-relevant XMLTV IDs while counting skipped source programmes', async () => {
   const now = Date.now(), start = now - 60_000, stop = now + 3_540_000;
   const xml = '<tv><channel id="wanted"><display-name>Selected News HD</display-name></channel>' +

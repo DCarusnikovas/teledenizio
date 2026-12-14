@@ -48,3 +48,12 @@ test('MSX build requires a deployment origin from the environment', () => {
   assert.notEqual(built.status, 0);
   assert.match(built.stderr, /Set MSX_BASE_URL/);
 });
+
+test('MSX build injects an optional EPG relay without changing the source Tizen page', () => {
+  const built = spawnSync(process.execPath, [path.join(root, 'scripts', 'build-msx.cjs')], {
+    cwd:root, encoding:'utf8', env:Object.assign({}, process.env, { MSX_BASE_URL:'https://demo.invalid', EPG_RELAY_URL:'https://epg-relay.invalid' })
+  });
+  assert.equal(built.status, 0, built.stderr);
+  assert.match(fs.readFileSync(path.join(output, 'index.html'), 'utf8'), /TELEDENIZIO_CONFIG=\{epgRelayUrl:"https:\/\/epg-relay\.invalid"\}/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, 'tizen-app', 'index.html'), 'utf8'), /TELEDENIZIO_CONFIG/);
+});
