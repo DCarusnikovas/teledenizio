@@ -33,10 +33,20 @@ test('new time and loading labels exist in all four language packs', () => {
   for (const language of ['ru', 'en', 'lt', 'lv']) {
     const app = loadBrowserScript(path.join(root, 'tizen-app/js/i18n', language + '.js'));
     const pack = app.TELEDENIZIO_LANG_PACKS[language];
-    for (const key of ['startupLoading','timeZoneAuto','timeZoneVilnius','fullscreenClockLabel','epgOffsetEnabled','epgTimeZoneHelp','emptyChannelList','nowPlaying']) {
+    for (const key of ['startupLoading','timeZoneAuto','timeZoneVilnius','fullscreenClockLabel','epgOffsetEnabled','epgTimeZoneHelp','emptyChannelList']) {
       assert.ok(pack[key], `${language}: missing ${key}`);
     }
   }
+});
+
+test('TV Guide marks the current real programme LIVE and retains archive clocks on channel rows', () => {
+  const controller = fs.readFileSync(path.join(root, 'tizen-app/js/core/app-controller.js'), 'utf8');
+  const css = fs.readFileSync(path.join(root, 'tizen-app/css/app.css'), 'utf8');
+  assert.match(controller, /isCurrentProgramme && !item\.synthetic \? ' live-now'/);
+  assert.match(controller, /archive\.textContent = '◷'/);
+  assert.match(css, /\.programme-entry\.live-now span::after \{ content:'  LIVE'/);
+  assert.match(css, /\.programme-entry\.past span::after \{ content:'  ◷'/);
+  assert.doesNotMatch(controller, /nowPlaying/);
 });
 
 test('startup splash can be shown and hidden without coupling to the channel list', () => {

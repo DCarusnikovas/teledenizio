@@ -41,4 +41,3 @@ Object.assign(window.TELEDENIZIO_LANG_PACKS.lv, { diagnosticsDescription:'탐urn�
 Object.assign(window.TELEDENIZIO_LANG_PACKS.lv, { playlistCleared:'Kan훮lu saraksts ir not카r카ts.' });
 
 Object.assign(window.TELEDENIZIO_LANG_PACKS.lv, { archiveShift:'Laika nob카de (Shift)', archiveAvailable:'Pieejams arh카vs' });
-Object.assign(window.TELEDENIZIO_LANG_PACKS.lv, { nowPlaying:'LIVE' });

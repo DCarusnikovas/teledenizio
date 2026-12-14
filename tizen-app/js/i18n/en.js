@@ -41,4 +41,3 @@ Object.assign(window.TELEDENIZIO_LANG_PACKS.en, { diagnosticsDescription:'The jo
 Object.assign(window.TELEDENIZIO_LANG_PACKS.en, { playlistCleared:'Channel list cleared.' });
 
 Object.assign(window.TELEDENIZIO_LANG_PACKS.en, { archiveShift:'Time shift (Shift)', archiveAvailable:'Archive available' });
-Object.assign(window.TELEDENIZIO_LANG_PACKS.en, { nowPlaying:'LIVE' });

@@ -216,14 +216,15 @@
     for (var i = start; i < end; i++) {
       var channel = state.filtered[i];
       var button = document.createElement('button');
-      button.className = 'channel' + (favoriteDraft ? ' favorite-edit-mode' : ''); button._channel = channel; button.dataset.index = i;
+      button.className = 'channel' + (currentChannel && favoriteKey(currentChannel) === favoriteKey(channel) ? ' is-playing' : ''); button._channel = channel; button.dataset.index = i;
       button.tabIndex = -1;
       var logo = document.createElement('span'); logo.className = 'channel-logo'; logo.textContent = channel.name.charAt(0);
       var channelName = document.createElement('span'); channelName.className = 'channel-name'; channelName.textContent = channel.name;
       button.appendChild(logo); button.appendChild(channelName);
-      updateChannelPlayingStatus(button, channel);
       if (favoriteDraft) {
         var star = document.createElement('span'); star.className = 'favorite-star' + (isFavorite(channel) ? ' active' : ''); star.textContent = isFavorite(channel) ? '★' : '☆'; star.setAttribute('aria-label', tr(isFavorite(channel) ? 'favorite' : 'notFavorite')); button.appendChild(star);
+      } else if (archiveDaysFor(channel) > 0) {
+        var archive = document.createElement('span'); archive.className = 'archive-indicator'; archive.textContent = '◷'; archive.setAttribute('aria-label', tr('archiveAvailable')); archive.title = tr('archiveAvailable'); button.appendChild(archive);
       }
       button.addEventListener('click', function () { state.index = Number(this.dataset.index); if (favoriteDraft) toggleFavorite(this._channel); else { selectChannel(this._channel); updatePlayingHighlight(); } });
       button.addEventListener('focus', function () { state.index = Number(this.dataset.index); if (!favoriteDraft) previewChannel(this._channel); });
@@ -235,19 +236,7 @@
   }
 
   function updatePlayingHighlight() {
-      list.querySelectorAll('.channel').forEach(function (button) { updateChannelPlayingStatus(button, button._channel); });
-  }
-  function updateChannelPlayingStatus(button, channel) {
-    var playing = !!currentChannel && favoriteKey(currentChannel) === favoriteKey(channel);
-    button.classList.toggle('is-playing', playing);
-    var status = button.querySelector('.channel-status-indicator');
-    if (!playing && archiveDaysFor(channel) > 0) {
-      if (!status || !status.classList.contains('archive-indicator')) { if (status) status.remove(); status = document.createElement('span'); status.className = 'channel-status-indicator archive-indicator'; button.appendChild(status); }
-      status.textContent = '◷'; status.setAttribute('aria-label', tr('archiveAvailable')); status.title = tr('archiveAvailable');
-    } else if (playing) {
-      if (!status || !status.classList.contains('live-indicator')) { if (status) status.remove(); status = document.createElement('span'); status.className = 'channel-status-indicator live-indicator'; button.appendChild(status); }
-      status.textContent = tr('nowPlaying'); status.setAttribute('aria-label', tr('nowPlaying')); status.title = tr('nowPlaying');
-    } else if (status) status.remove();
+    list.querySelectorAll('.channel').forEach(function (button) { button.classList.toggle('is-playing', !!currentChannel && favoriteKey(currentChannel) === favoriteKey(button._channel)); });
   }
 
   function moveChannelSelection(delta) {
@@ -715,7 +704,8 @@
     state.programmeIndex = currentIndex >= 0 ? currentIndex : Math.max(0, guideEntries.findIndex(function (item) { return item.start >= now; }));
     guideEntries.forEach(function (item, index) {
       var entry = document.createElement('button'), time = document.createElement('time'), label = document.createElement('span');
-      entry.className = 'programme-entry' + (item.start <= now && item.stop > now ? ' current' : '') + (item.start < now ? ' past' : '') + (index === state.programmeIndex ? ' selected' : '');
+      var isCurrentProgramme = item.start <= now && item.stop > now;
+      entry.className = 'programme-entry' + (isCurrentProgramme ? ' current' : '') + (item.start < now ? ' past' : '') + (isCurrentProgramme && !item.synthetic ? ' live-now' : '') + (index === state.programmeIndex ? ' selected' : '');
       entry.dataset.programmeIndex = index; time.textContent = dateTimeText(item.start); label.textContent = item.title || 'Без названия'; entry.appendChild(time); entry.appendChild(label);
       entry.addEventListener('focus', function () { state.programmeIndex = index; previewProgramme(channel, item); });
       entry.addEventListener('click', function () { chooseProgramme(channel, item); });

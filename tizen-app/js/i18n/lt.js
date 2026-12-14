@@ -41,4 +41,3 @@ Object.assign(window.TELEDENIZIO_LANG_PACKS.lt, { diagnosticsDescription:'Žurna
 Object.assign(window.TELEDENIZIO_LANG_PACKS.lt, { playlistCleared:'Kanalų sąrašas išvalytas.' });
 
 Object.assign(window.TELEDENIZIO_LANG_PACKS.lt, { archiveShift:'Laiko poslinkis (Shift)', archiveAvailable:'Prieinamas archyvas' });
-Object.assign(window.TELEDENIZIO_LANG_PACKS.lt, { nowPlaying:'LIVE' });
