@@ -1231,6 +1231,10 @@
       }
       if (remoteControls.isEditing(focusedInput) && (key === 'ArrowUp' || key === 'ArrowDown')) remoteControls.endEdit(focusedInput);
       else if (!remoteControls.isEditing(focusedInput) && (key === 'ArrowLeft' || key === 'ArrowRight')) { remoteControls.moveFromInput(focusedInput, key); event.preventDefault(); return; }
+      // While an input is in edit mode, leave printable keys, deletion and
+      // horizontal caret movement to the browser/TV keyboard. Modal-specific
+      // navigation must not cancel native text entry.
+      if (remoteControls.isEditing(focusedInput)) return;
     }
     var activeVideoShell = document.getElementById('video-shell');
     if (exitKey && activeVideoShell.classList.contains('fullscreen')) { toggleFullscreen(); event.preventDefault(); return; }

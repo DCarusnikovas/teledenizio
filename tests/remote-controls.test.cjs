@@ -28,3 +28,14 @@ test('shared text inputs stay inert until activated, then refocus editable input
   app.TeledenizioRemoteControls.endEdit(input);
   assert.equal(input.readOnly, true, 'ending edit returns the control to navigation mode');
 });
+
+test('active shared input returns before modal handlers can prevent native typing', () => {
+  const controller = require('node:fs').readFileSync(path.resolve(__dirname, '../tizen-app/js/core/app-controller.js'), 'utf8');
+  const inputStart = controller.indexOf('if (remoteControls.isTextInput(focusedInput)) {', controller.indexOf("document.addEventListener('keydown'"));
+  const inputEnd = controller.indexOf('var activeVideoShell =', inputStart);
+  const inputHandler = controller.slice(inputStart, inputEnd);
+  assert.match(inputHandler, /if \(remoteControls\.isEditing\(focusedInput\)\) return;/);
+  assert.ok(inputHandler.indexOf('if (remoteControls.isEditing(focusedInput)) return;') > inputHandler.indexOf("remoteControls.endEdit(focusedInput)"));
+  const templateModal = controller.indexOf("var playlistTemplateModal =", inputEnd);
+  assert.ok(inputEnd < templateModal, 'input editing handler must run before template modal key handling');
+});

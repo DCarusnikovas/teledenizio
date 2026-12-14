@@ -22,6 +22,7 @@ The suite uses Node's built-in test runner and has no third-party dependencies. 
 - Samsung media-key registration covers Play/Pause, Stop and seek keys; dedicated Play and Pause keys resume/pause directly, and Play starts the selected channel when the player was stopped.
 - Full data reset shows a topmost progress indicator, clears app storage even if player shutdown throws, reloads into Favorites, then shows a translated success dialog. Later launches default to Recent.
 - Reset confirmation supports directional remote focus between Cancel and Delete; OK activates the focused choice.
+- All text fields share one edit-mode rule: while editing, printable keys, deletion and horizontal cursor movement pass through to the native browser/TV keyboard before modal navigation handlers can consume them.
 - Browser HLS player manifest startup, audio-track selection, bitrate reporting and teardown.
 - Legacy `timeshift` archive detection, Flussonic auto mode and manual Shift override.
 - Favorite identity keys keep HD/SD variants separate, including when a playlist repeats a `tvg-id`.
