@@ -19,11 +19,4 @@
   var info = { platform:platform, detectedApis:detected.slice(), nativeHls:nativeHls, mediaSourceExtensions:mse, hlsJs:hlsJs, msxLaunch:msxLaunch, msxBridge:detected.indexOf('MSX bridge') >= 0 };
   root.TeledenizioPlatform = { getInfo:function () { return JSON.parse(JSON.stringify(info)); } };
 
-  if (msxLaunch && root.location && root.location.protocol === 'https:' && root.navigator && root.navigator.serviceWorker) {
-    root.addEventListener('load', function () {
-      root.navigator.serviceWorker.register('/sw.js', { scope:'/' }).catch(function (error) {
-        if (root.TeledenizioDiagnostics) root.TeledenizioDiagnostics.record('Offline cache', 'Service worker unavailable', String(error && error.message || error));
-      });
-    });
-  }
 })(window);

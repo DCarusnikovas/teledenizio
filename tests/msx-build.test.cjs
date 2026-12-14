@@ -20,8 +20,13 @@ test('MSX build emits a valid Start Object and a Content Root that launches the 
   assert.equal(start.parameter, 'content:https://demo.pages.dev/msx/launch.json');
   assert.equal(launch.type, 'list');
   assert.equal(launch.action, 'link:https://demo.pages.dev/?msx=1');
-  assert.equal(fs.readFileSync(path.join(output, '_headers'), 'utf8').includes('Access-Control-Allow-Origin: *'), true);
-  assert.equal(fs.existsSync(path.join(output, 'sw.js')), true);
+  const headers = fs.readFileSync(path.join(output, '_headers'), 'utf8');
+  assert.match(headers, /Access-Control-Allow-Origin: \*/);
+  assert.match(headers, /Cache-Control: no-store/);
+  assert.match(headers, /CDN-Cache-Control: no-store/);
+  assert.match(headers, /X-Robots-Tag: noindex/);
+  assert.match(fs.readFileSync(path.join(output, 'robots.txt'), 'utf8'), /Allow: \/\s*$/);
+  assert.equal(fs.existsSync(path.join(output, 'sw.js')), false);
   assert.equal(fs.existsSync(path.join(output, 'index.html')), true);
 });
 

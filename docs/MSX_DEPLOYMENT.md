@@ -14,7 +14,7 @@ MSX opens the same HTML/CSS/JavaScript UI as the browser build. The in-app link 
 
 The diagnostics page reports detected platform APIs, MSX launch marker, native HLS and MSE/HLS.js capability. Device user-agent information is only a fallback hint; API availability is feature-detected. Test LG and other TV models in person before treating playback compatibility as confirmed.
 
-The generated service worker caches only the same-origin application shell (HTML, scripts, styles, icons and static assets). It does not cache playlists, XMLTV, streams, provider credentials or user data. It requires a first online launch in a browser that supports service workers. MSX still needs to fetch its Start Object when launching, so this does not guarantee a fully offline MSX cold start.
+The MSX site sends `Cache-Control: no-store` and `CDN-Cache-Control: no-store`, plus `X-Robots-Tag: noindex, nofollow, noarchive`. The `robots.txt` permits crawlers to fetch the page so they can see the no-index response header. The MSX build does not register a service worker. This asks browsers and intermediary caches not to retain responses and tells search crawlers not to index the site. Cloudflare Pages still serves deployed static assets through its own edge infrastructure; headers do not make the URL private or add a password. Anyone with the URL can open it.
 
 ## Build and local validation
 
