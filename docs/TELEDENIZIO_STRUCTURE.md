@@ -54,7 +54,9 @@ Matching mode is stored in `teledenizio.epgMatchMode` and selected in the Guide 
 - `normalized-name`: ignores case and punctuation while retaining country and quality tokens.
 - `name-hd-sd`: exact and normalized name matching, then a fallback that ignores HD/SD; prefers the same quality if available.
 
-The XMLTV parser preserves raw display names. `epg-manager.js` owns normalization, candidate selection, method counters and per-channel Lithuanian diagnostics. Diagnostic URLs redact recognized credentials. Changing the mode is saved with the settings and triggers a refresh of the active EPG sources.
+The XMLTV parser preserves raw display names. `epg-manager.js` owns normalization, candidate selection, method counters and per-channel Lithuanian diagnostics. Diagnostic URLs redact recognized credentials. Changing the mode is saved with the settings and triggers a refresh of the active EPG sources. EPG source schedules default to daily (24 hours); legacy Auto/startup values migrate to daily.
+
+Playlist refresh schedules default to weekly; legacy startup-refresh values migrate to weekly. Manual refresh remains available. App startup and the no-playback state use Recent; playlist refresh preserves a channel that is actively playing and otherwise returns to Recent, focusing the most recently launched channel when it is still available.
 # Parental control
 
 - `tizen-app/js/settings/parental-control.js` owns adult-label matching (`XXX`/`Adult`), playlist-scoped group/channel lock overrides, PIN verification/change, in-memory access expiry, and rendering the parental-control list.

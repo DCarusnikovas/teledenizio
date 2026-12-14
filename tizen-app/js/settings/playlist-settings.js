@@ -4,17 +4,17 @@
   function tr(key) { return root.teledenizioTranslate ? root.teledenizioTranslate(key) : key; }
   function id() { return 'playlist-' + Date.now() + '-' + Math.floor(Math.random() * 10000); }
   function readStored() {
-    try { var saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (Array.isArray(saved)) return saved; } catch (_) {}
+    try { var saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (Array.isArray(saved)) { var changed = false; saved.forEach(function (item) { if (!item.refresh || item.refresh === 'startup') { item.refresh = 'weekly'; changed = true; } }); if (changed) localStorage.setItem(KEY, JSON.stringify(saved)); return saved; } } catch (_) {}
     var oldUrl = localStorage.getItem('teledenizio.playlistUrl') || '';
     if (!oldUrl) return [];
-    return [{ id:'playlist-legacy', name:tr('myPlaylist'), url:oldUrl, type:'m3u', refresh:localStorage.getItem('teledenizio.refresh') || 'startup', archiveType:'auto', archiveDays:0, loadEpg:true, allEpg:true, epgUrl:localStorage.getItem('teledenizio.epgUrl') || '' }];
+    return [{ id:'playlist-legacy', name:tr('myPlaylist'), url:oldUrl, type:'m3u', refresh:'weekly', archiveType:'auto', archiveDays:0, loadEpg:true, allEpg:true, epgUrl:localStorage.getItem('teledenizio.epgUrl') || '' }];
   }
   function clone(value) { return JSON.parse(JSON.stringify(value)); }
   function canonicalUrl(value) { return String(value || '').trim().replace(/\/$/, ''); }
   function addIfMissing(item) {
     var saved = readStored(), wanted = canonicalUrl(item.url), duplicate = saved.some(function (entry) { return canonicalUrl(entry.url) === wanted; });
     if (duplicate) { draft = clone(saved); activeId = localStorage.getItem(ACTIVE_KEY) || (draft[0] && draft[0].id) || ''; render(); return 'duplicate'; }
-    item = Object.assign({ id:id(), type:'m3u', refresh:'startup', archiveType:'auto', archiveDays:0, loadEpg:true, allEpg:true, epgUrl:'', lastUpdated:0 }, item);
+    item = Object.assign({ id:id(), type:'m3u', refresh:'weekly', archiveType:'auto', archiveDays:0, loadEpg:true, allEpg:true, epgUrl:'', lastUpdated:0 }, item);
     saved.push(item);
     var storedActiveId = localStorage.getItem(ACTIVE_KEY) || '';
     if (!storedActiveId || !saved.some(function (entry) { return entry.id === storedActiveId; })) storedActiveId = item.id;
@@ -40,7 +40,7 @@
     });
   }
   function showEditor(item) {
-    item = item || { id:id(), name:'', url:'', type:'m3u', refresh:'startup', archiveType:'auto', archiveDays:0, loadEpg:true, allEpg:true };
+    item = item || { id:id(), name:'', url:'', type:'m3u', refresh:'weekly', archiveType:'auto', archiveDays:0, loadEpg:true, allEpg:true };
     editorIndex = item.id ? draft.findIndex(function (entry) { return entry.id === item.id; }) : -1;
     document.getElementById('playlist-editor-title').textContent = editorIndex < 0 ? tr('addPlaylist') : tr('editPlaylist');
     document.getElementById('playlist-editor-name').value = item.name || '';

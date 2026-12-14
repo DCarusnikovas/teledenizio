@@ -41,5 +41,10 @@ These are local logic and package-structure tests. They do not prove playback su
 - Localization regression coverage now requires the same non-empty translation keys in English, Russian, Lithuanian, Latvian, and Romanian, and verifies every data-i18n/placeholder key used by the page. English remains the default and is the fallback when the selected pack or key is unavailable.
 
 - Chrome autoplay-policy handling: NotAllowedError shows a translated Play prompt and does not enter the reconnect loop. Browsers may require a user gesture before starting audible media.
+- Refresh scheduling migrates old playlist startup schedules to weekly and old EPG Auto/startup schedules to daily; new playlists default weekly and new EPG sources default daily. UI coverage confirms the EPG Auto choice is removed.
+- Home/refresh behavior keeps the active playing channel and group; without active playback it selects Recent and focuses the latest saved channel when available. A guide with 1–11 programmes settles for five seconds before rendering; a guide with zero programmes renders immediately.
+- In playlist and EPG editor dialogs, Down moves focus to Save when the last editable field has no next geometric focus target.
+- Saving archive mode/duration triggers a playlist reparse; an EPG match with zero programme records clears stale guide cache immediately.
+- Vertical remote navigation in settings follows form order, including checkbox inputs; horizontal navigation retains directional movement.
 
 - TV Guide live-selection regression: choosing the currently airing programme tunes/restarts the channel even when that channel is already selected; if archive playback is active, it returns to live instead.

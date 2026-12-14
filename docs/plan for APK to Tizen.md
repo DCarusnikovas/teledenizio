@@ -846,6 +846,14 @@ HTML для проверки на этом ПК: `tizen-app/index.html`, рек�
 - The reset prompt is localized in English, Russian, Lithuanian, Latvian, and Romanian. The version is incremented to 0.7.4.
 - Regression coverage: `tests/parental-control.test.cjs` checks the PIN-first flow and translations; run the full suite with `npm test`.
 
+# Update 0.7.11 — refresh schedules, Recent default, and remote form focus
+
+- EPG sources default to daily updates and old Auto/startup settings migrate to daily. Playlists default to weekly updates and old startup schedules migrate to weekly. The EPG frequency list no longer offers Auto.
+- Recent is the default home group. Refresh keeps active playback and its group; when playback is idle, playlist and EPG updates return to Recent and focus the latest saved channel if present.
+- Saving changed Flussonic/archive type or archive duration reparses the playlist so cached channel metadata uses the updated setting. EPG matches with an explicit zero-programme result clear stale guide entries without the five-second settle delay.
+- Short nonempty guides (1–11 entries) wait five seconds before final rendering. Settings vertical remote movement follows visible form order and includes checkboxes; editor dialogs provide a Down-to-Save fallback.
+- `npm test`: 122 passing. Built unsigned Samsung package: `build/teledenizio-0.7.11-local.wgt`. Validate remote navigation and archive playback on the Samsung TV.
+
 ## Future platform roadmap: Android TV / Mi Box
 
 Android TV and Mi Box APK support is a later platform phase, after the Media Station X flow and the current Tizen experience have been validated. First assess a thin Android TV shell around the shared IPTV UI and logic, with Android TV remote navigation and a native playback adapter such as Media3/ExoPlayer. Keep Tizen AVPlay and its current build intact. Before targeting phones, separately plan and verify a responsive touch layout; the TV layout should not be assumed to work well on a handset. No Android APK or phone layout is part of the current release.

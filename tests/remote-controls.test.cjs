@@ -68,6 +68,24 @@ test('every text-like input in the shipped UI uses the shared edit-mode lifecycl
   for (const id of ['playlist-template-key','global-search-input','parental-pin-input','playlist-url','epg-editor-url']) assert.ok(inputs.some(input => input.id === id), `${id} must be included in shared input coverage`);
 });
 
+test('vertical remote navigation follows form order and includes checkbox controls', () => {
+  const document = { activeElement:null };
+  const controls = ['playlist-name','include-guide-checkbox','epg-frequency','save-source'].map((id, index) => ({
+    id, tabIndex:0, disabled:false, hidden:false, type:index === 1 ? 'checkbox' : 'text',
+    closest() { return null; }, getClientRects() { return [{}]; },
+    focus() { document.activeElement = this; }
+  }));
+  const container = { contains(control) { return controls.includes(control); }, querySelectorAll() { return controls; } };
+  const app = loadBrowserScript(path.resolve(__dirname, '../tizen-app/js/core/remote-controls.js'), { document });
+  document.activeElement = controls[0];
+  assert.equal(app.TeledenizioRemoteControls.moveFocusInOrder(container, 'ArrowDown'), true);
+  assert.equal(document.activeElement, controls[1], 'Down must land on the checkbox in DOM order');
+  assert.equal(app.TeledenizioRemoteControls.moveFocusInOrder(container, 'ArrowDown'), true);
+  assert.equal(document.activeElement, controls[2]);
+  assert.equal(app.TeledenizioRemoteControls.moveFocusInOrder(container, 'ArrowUp'), true);
+  assert.equal(document.activeElement, controls[1], 'Up must return to the checkbox');
+});
+
 test('active shared input returns before modal handlers can prevent native typing', () => {
   const controller = require('node:fs').readFileSync(path.resolve(__dirname, '../tizen-app/js/core/app-controller.js'), 'utf8');
   const inputStart = controller.indexOf('if (remoteControls.isTextInput(focusedInput)) {', controller.indexOf("document.addEventListener('keydown'"));

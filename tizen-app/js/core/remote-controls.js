@@ -114,5 +114,19 @@
     return true;
   }
 
-  root.TeledenizioRemoteControls = { moveFocus:moveFocus, moveFromInput:moveFromInput, initializeInputs:initializeInputs, isTextInput:isTextInput, isEditing:isEditing, beginEdit:beginEdit, endEdit:endEdit, openChoice:openChoice, closeChoice:closeChoice, handleChoiceKey:handleChoiceKey };
+  function moveFocusInOrder(container, direction) {
+    if (direction !== 'ArrowUp' && direction !== 'ArrowDown') return false;
+    var active = document.activeElement;
+    if (!active || !container || !container.contains(active)) return false;
+    var controls = Array.prototype.slice.call(container.querySelectorAll('button,input,select,textarea,[tabindex]')).filter(function (control) {
+      if (control.disabled || control.hidden || control.type === 'hidden' || control.tabIndex < 0 || (control.closest && control.closest('.hidden'))) return false;
+      return !control.getClientRects || control.getClientRects().length > 0;
+    });
+    var index = controls.indexOf(active), next = index + (direction === 'ArrowDown' ? 1 : -1);
+    if (index < 0 || next < 0 || next >= controls.length) return false;
+    controls[next].focus();
+    return true;
+  }
+
+  root.TeledenizioRemoteControls = { moveFocus:moveFocus, moveFocusInOrder:moveFocusInOrder, moveFromInput:moveFromInput, initializeInputs:initializeInputs, isTextInput:isTextInput, isEditing:isEditing, beginEdit:beginEdit, endEdit:endEdit, openChoice:openChoice, closeChoice:closeChoice, handleChoiceKey:handleChoiceKey };
 })(window);

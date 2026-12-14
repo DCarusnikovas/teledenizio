@@ -187,9 +187,9 @@ test('delete all data opens the global PIN popup before the second destructive c
   }
 });
 
-test('fresh reset opens Favorites while later app launches default to Recent', () => {
+test('fresh reset and app launches default to Recent', () => {
   const controller = fs.readFileSync(path.join(root, 'tizen-app/js/core/app-controller.js'), 'utf8');
-  assert.match(controller, /var state = \{ group:firstLaunch \? 'favorites' : 'recent'/);
+  assert.match(controller, /var state = \{ group:'recent'/);
 });
 
 test('reset confirmation allows remote arrows to focus Delete and Enter to activate it', () => {

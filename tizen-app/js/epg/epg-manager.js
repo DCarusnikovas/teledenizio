@@ -10,7 +10,7 @@
     try { root.dispatchEvent(new CustomEvent('teledenizio:epg-progress')); } catch (_) {}
   }
   function readSources() {
-    try { var value = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); return Array.isArray(value) ? value : []; }
+    try { var value = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); if (!Array.isArray(value)) return []; var changed = false, allowed = { '6h':true, '12h':true, '18h':true, daily:true, '2d':true, '3d':true, '4d':true, '5d':true, '6d':true, '7d':true }; value.forEach(function (source) { if (!allowed[source.updateFrequency]) { source.updateFrequency = 'daily'; changed = true; } }); if (changed) localStorage.setItem(STORAGE_KEY, JSON.stringify(value)); return value; }
     catch (_) { return []; }
   }
   function writeSources(sources) { localStorage.setItem(STORAGE_KEY, JSON.stringify(sources)); }
@@ -146,7 +146,7 @@
   function sameProgrammeInfo(a, b) { return !!a && !!b && sameProgramme(a.current, b.current) && sameProgramme(a.next, b.next); }
   function intervalMs(source) {
     var values = { '6h':6, '12h':12, '18h':18, daily:24, '2d':48, '3d':72, '4d':96, '5d':120, '6d':144, '7d':168 };
-    return values[source.updateFrequency] ? values[source.updateFrequency] * 3600000 : 0;
+    return (values[source.updateFrequency] || 24) * 3600000;
   }
   function calculateTimeOffset(source) {
     if (!source || source.timeOffsetEnabled === false) return 0;
@@ -158,7 +158,7 @@
     var all = readSources(), enabled = all.filter(function (source) { return source.enabled !== false && source.url; });
     if (options.loadFromPlaylist !== false && options.playlistEpgUrl) {
       var playlistSource = enabled.find(function (source) { return source.url === options.playlistEpgUrl; });
-      if (!playlistSource) { playlistSource = { id:'playlist-' + Date.now(), name:'EPG из плейлиста', url:options.playlistEpgUrl, enabled:true, playlist:true }; all.push(playlistSource); writeSources(all); enabled.push(playlistSource); }
+      if (!playlistSource) { playlistSource = { id:'playlist-' + Date.now(), name:'EPG из плейлиста', url:options.playlistEpgUrl, enabled:true, updateFrequency:'daily', lastUpdated:0, playlist:true }; all.push(playlistSource); writeSources(all); enabled.push(playlistSource); }
     }
     var selectedIds = options.selectedIds || [], assigned = options.assignment === 'selected' ? enabled.filter(function (source) { return selectedIds.indexOf(source.id) >= 0; }) : enabled;
     var now = Date.now(), selected = assigned.filter(function (source) { var interval = intervalMs(source); return options.force || !interval || !source.lastUpdated || now - source.lastUpdated >= interval; });
@@ -187,7 +187,8 @@
           for (; channelIndex < end; channelIndex++) {
             var channel = channels[channelIndex], result = chooseFeed(channel, feeds, matchMode), programme = result && result.feed.programsById[result.id];
             if (result) { matchMethods[result.method] = (matchMethods[result.method] || 0) + 1; channel.epgMatchMethod = result.method; }
-            logLithuanian(channel, result || chooseFeed(channel, feeds, matchMode, true), programme, archiveDepth);
+            var diagnosticResult = result || chooseFeed(channel, feeds, matchMode, true);
+            logLithuanian(channel, diagnosticResult, programme, archiveDepth);
             if (!programme && unmatchedNames.length < 30) unmatchedNames.push(String(channel.name || '').slice(0, 100));
             if (programme) {
               var shift = offset + (Number(channel.tvgShift) || 0) + (result.feed.timeOffset * 60), shiftMs = shift * 60000;
@@ -203,7 +204,11 @@
               }
               matched++;
             }
-            else if (!channel.program || channel.program.indexOf('EPG') === 0) channel.program = tr('epgNoMatch');
+            else if (diagnosticResult && !diagnosticResult.hasProgrammes) {
+              channel.epgCurrent = null; try { delete channel.epgProgrammes; } catch (_) { channel.epgProgrammes = []; }
+              channel.program = tr('epgNoMatch');
+              changedCount++; changedChannels.push(channel);
+            } else if (!channel.program || channel.program.indexOf('EPG') === 0) channel.program = tr('epgNoMatch');
           }
           var percent = channels.length ? 90 + Math.floor((channelIndex / channels.length) * 9) : 99;
           publishProgress({ active:true, percent:percent, loaded:0, total:0, phase:'match' });

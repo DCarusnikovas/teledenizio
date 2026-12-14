@@ -52,13 +52,13 @@
   }
   function showEditor(index) {
     editorIndex = typeof index === 'number' ? index : -1;
-    var source = editorIndex >= 0 ? draft[editorIndex] : { name:'', url:'', enabled:true, updateFrequency:'startup', timeOffset:0, timeOffsetEnabled:false, dstOffset:0 };
+    var source = editorIndex >= 0 ? draft[editorIndex] : { name:'', url:'', enabled:true, updateFrequency:'daily', timeOffset:0, timeOffsetEnabled:false, dstOffset:0 };
     document.getElementById('epg-editor-title').textContent = editorIndex < 0 ? tr('addEpgSourceTitle') : tr('editEpgSourceTitle');
     document.getElementById('epg-editor-name').value = source.name || '';
     document.getElementById('epg-editor-url').value = source.url || '';
     document.getElementById('epg-editor-enabled').checked = source.enabled !== false;
     document.getElementById('epg-editor-error').classList.add('hidden');
-    document.getElementById('epg-editor-frequency').value = source.updateFrequency || 'startup';
+    document.getElementById('epg-editor-frequency').value = source.updateFrequency || 'daily';
     document.getElementById('epg-editor-offset').value = String(source.timeOffset || 0);
     document.getElementById('epg-editor-offset-enabled').checked = source.timeOffsetEnabled === undefined ? Number(source.timeOffset || 0) !== 0 : source.timeOffsetEnabled === true;
     document.getElementById('epg-editor-dst-offset').value = String(Number(source.dstOffset) || 0);
@@ -86,7 +86,7 @@
     var saved = manager.readSources(), canonical = function (value) { return String(value || '').trim().replace(/\/$/, ''); };
     if (saved.some(function (source) { return canonical(source.url) === canonical(url); })) { draft = JSON.parse(JSON.stringify(saved)); render(); return 'duplicate'; }
     if (saved.filter(function (source) { return source.enabled !== false && source.url; }).length >= 2) return 'limit';
-    saved.push({ id:'epg-' + Date.now(), name:name, url:url, enabled:true, updateFrequency:'startup', timeOffset:0, timeOffsetEnabled:false, dstOffset:0, lastUpdated:0 });
+    saved.push({ id:'epg-' + Date.now(), name:name, url:url, enabled:true, updateFrequency:'daily', timeOffset:0, timeOffsetEnabled:false, dstOffset:0, lastUpdated:0 });
     manager.writeSources(saved); draft = JSON.parse(JSON.stringify(saved)); render(); return 'added';
   }
   function init() {

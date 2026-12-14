@@ -309,7 +309,7 @@
         <p class="modal-message" data-i18n="epgSourceHelp">Укажите ссылку на XMLTV. Поддерживаются HTTP и HTTPS.</p>
         <p id="epg-editor-error" class="modal-message danger-text hidden"></p>
         <label class="check-row"><input id="epg-editor-enabled" type="checkbox" checked><span data-i18n="epgEnableSource">Включить программу</span></label>
-        <label class="field-label" for="epg-editor-frequency" data-i18n="refreshFrequency">Как часто обновлять?</label><select id="epg-editor-frequency" class="search"><option value="startup" data-i18n="auto">Авто</option><option value="6h" data-i18n="every6h">Каждые 6 часов</option><option value="12h" data-i18n="every12h">Каждые 12 часов</option><option value="18h" data-i18n="every18h">Каждые 18 часов</option><option value="daily" data-i18n="daily">Ежедневно</option><option value="2d" data-i18n="every2d">Каждые 2 дня</option><option value="3d" data-i18n="every3d">Каждые 3 дня</option><option value="4d" data-i18n="every4d">Каждые 4 дня</option><option value="5d" data-i18n="every5d">Каждые 5 дней</option><option value="6d" data-i18n="every6d">Каждые 6 дней</option><option value="7d" data-i18n="every7d">Каждые 7 дней</option></select>
+        <label class="field-label" for="epg-editor-frequency" data-i18n="refreshFrequency">Как часто обновлять?</label><select id="epg-editor-frequency" class="search"><option value="6h" data-i18n="every6h">Каждые 6 часов</option><option value="12h" data-i18n="every12h">Каждые 12 часов</option><option value="18h" data-i18n="every18h">Каждые 18 часов</option><option value="daily" data-i18n="daily">Ежедневно</option><option value="2d" data-i18n="every2d">Каждые 2 дня</option><option value="3d" data-i18n="every3d">Каждые 3 дня</option><option value="4d" data-i18n="every4d">Каждые 4 дня</option><option value="5d" data-i18n="every5d">Каждые 5 дней</option><option value="6d" data-i18n="every6d">Каждые 6 дней</option><option value="7d" data-i18n="every7d">Каждые 7 дней</option></select>
         <label class="field-label" for="epg-editor-offset" data-i18n="epgSourceOffset">Смещение времени</label><input id="epg-editor-offset" class="search" type="number" step="0.5" value="0">
         <label class="settings-check-row" for="epg-editor-offset-enabled"><span data-i18n="epgOffsetEnabled">Применять ручную поправку</span><input id="epg-editor-offset-enabled" type="checkbox"></label>
         <label class="field-label" for="epg-editor-dst-offset" data-i18n="epgDaylightAdjustment">Поправка на летнее время</label><select id="epg-editor-dst-offset" class="search"><option value="0" data-i18n="noAdjustment">Не добавлять</option><option value="1" data-i18n="plusHour">+1 час</option><option value="-1" data-i18n="minusHour">−1 час</option></select>
@@ -377,17 +377,17 @@
   <script src="js/epg/xmltv-stream.js"></script>
   <script src="js/epg/channel-scope.js"></script>
   <script src="js/epg/synthetic-guide.js"></script>
-  <script src="js/epg/epg-manager.js"></script>
+  <script src="js/epg/epg-manager.js?v=0.7.11"></script>
   <script src="js/guide/catchup-url.js"></script>
   <script src="js/guide/programme-action.js"></script>
-  <script src="js/settings/epg-settings.js?v=epg-template-refresh-1"></script>
-  <script src="js/settings/playlist-settings.js"></script>
+  <script src="js/settings/epg-settings.js?v=0.7.11"></script>
+  <script src="js/settings/playlist-settings.js?v=0.7.11"></script>
   <script src="js/settings/channel-visibility.js"></script>
   <script src="js/settings/parental-control.js"></script>
   <script src="js/settings/provider-templates.js?v=epg-template-refresh-1"></script>
   <script src="js/navigation/view-state.js"></script>
   <script src="js/media-library/media-library.js"></script>
-  <script src="js/core/remote-controls.js"></script>
-  <script src="js/core/app-controller.js"></script>
+  <script src="js/core/remote-controls.js?v=0.7.11"></script>
+  <script src="js/core/app-controller.js?v=0.7.11"></script>
 </body>
 </html>
