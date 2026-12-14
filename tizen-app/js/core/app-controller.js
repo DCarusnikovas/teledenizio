@@ -1222,10 +1222,10 @@
     if (window.TeledenizioRemoteControls.handleChoiceKey(event, exitKey)) return;
     var parentalPinModal = document.getElementById('parental-pin-modal');
     if (!parentalPinModal.classList.contains('hidden')) {
-      if (exitKey) window.TeledenizioParentalControl.cancelPin();
-      else if (key === 'Enter' && document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.click();
-      else if (key === 'ArrowUp' || key === 'ArrowDown' || key === 'ArrowLeft' || key === 'ArrowRight') remoteControls.moveFocus(parentalPinModal, key);
-      event.preventDefault(); return;
+      if (exitKey) { window.TeledenizioParentalControl.cancelPin(); event.preventDefault(); }
+      else if (key === 'Enter' && document.activeElement && document.activeElement.tagName === 'BUTTON') { document.activeElement.click(); event.preventDefault(); }
+      else if (key === 'ArrowUp' || key === 'ArrowDown' || key === 'ArrowLeft' || key === 'ArrowRight') { remoteControls.moveFocus(parentalPinModal, key); event.preventDefault(); }
+      return;
     }
     var playlistTemplateModal = document.getElementById('playlist-template-modal'), epgTemplateModal = document.getElementById('epg-template-modal');
     if (!playlistTemplateModal.classList.contains('hidden') || !epgTemplateModal.classList.contains('hidden')) {

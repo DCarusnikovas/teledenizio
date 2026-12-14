@@ -173,3 +173,14 @@ test('delete all data opens the global PIN popup before the second destructive c
     assert.match(locale, /resetDataPinPrompt:/, `${language} must translate the reset PIN popup`);
   }
 });
+
+test('PIN modal keeps normal character input unblocked while handling navigation keys', () => {
+  const controller = fs.readFileSync(path.join(root, 'tizen-app/js/core/app-controller.js'), 'utf8');
+  const start = controller.indexOf("var parentalPinModal = document.getElementById('parental-pin-modal');");
+  const end = controller.indexOf("var playlistTemplateModal =", start);
+  const handler = controller.slice(start, end);
+  assert.match(handler, /if \(exitKey\)[\s\S]*?cancelPin\(\); event\.preventDefault\(\);/);
+  assert.match(handler, /key === 'ArrowRight'\) \{ remoteControls\.moveFocus\(parentalPinModal, key\); event\.preventDefault\(\); \}/);
+  assert.match(handler, /event\.preventDefault\(\); \}\s*return;\s*\}/);
+  assert.doesNotMatch(handler, /event\.preventDefault\(\); return;\s*\}/, 'ordinary digit/character keydowns must retain browser default input behavior');
+});
