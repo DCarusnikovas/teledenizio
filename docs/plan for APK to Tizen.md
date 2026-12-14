@@ -854,6 +854,13 @@ HTML для проверки на этом ПК: `tizen-app/index.html`, рек�
 - Short nonempty guides (1–11 entries) wait five seconds before final rendering. Settings vertical remote movement follows visible form order and includes checkboxes; editor dialogs provide a Down-to-Save fallback.
 - `npm test`: 122 passing. Built unsigned Samsung package: `build/teledenizio-0.7.11-local.wgt`. Validate remote navigation and archive playback on the Samsung TV.
 
+# Update 0.7.12 — shared EPG ID disambiguation
+
+- Auto EPG matching keeps unique `tvg-id` as the strongest key. When HD/SD or standard channel variants share the same playlist ID, it tries exact and normalized channel names first so each can match its own XMLTV entry; the shared ID remains a fallback.
+- Added a regression case for “Первый канал HD” and “Первый канал” sharing an ID while having separate XMLTV records.
+- The TV screenshot showed archive depth was unset, not an EPG match failure. Sharavoz template/default migration now selects Flussonic and six days for `link-pile.ch/iptv/p/` playlists. Choosing Flussonic with no depth also fills six days, and parser revision 5 refreshes cached channels once.
+- Validate the result against the user playlist and EPG on Samsung TV; local matching tests cannot confirm the provider's actual identifiers.
+
 ## Future platform roadmap: Android TV / Mi Box
 
 Android TV and Mi Box APK support is a later platform phase, after the Media Station X flow and the current Tizen experience have been validated. First assess a thin Android TV shell around the shared IPTV UI and logic, with Android TV remote navigation and a native playback adapter such as Media3/ExoPlayer. Keep Tizen AVPlay and its current build intact. Before targeting phones, separately plan and verify a responsive touch layout; the TV layout should not be assumed to work well on a handset. No Android APK or phone layout is part of the current release.

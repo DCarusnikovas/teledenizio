@@ -9,6 +9,7 @@ npm test
 The suite uses Node's built-in test runner and has no third-party dependencies. It covers:
 
 - EPG matching modes, ID precedence, country/quality preservation and explicit HD/SD fallback.
+- Auto EPG matching prioritizes full channel names over duplicated `tvg-id` values when different HD/SD playlist channels share an ID; ordinary unique IDs keep their existing priority.
 - M3U group parsing for mixed `group-title`/`EXTGRP` sources, including `EXTGRP` after `EXTINF`.
 - Streaming XMLTV chunk parsing, raw channel labels and UTC programme times.
 - Flussonic and Xtream catch-up URL generation, including preservation of stream query authorization.
@@ -42,6 +43,7 @@ These are local logic and package-structure tests. They do not prove playback su
 
 - Chrome autoplay-policy handling: NotAllowedError shows a translated Play prompt and does not enter the reconnect loop. Browsers may require a user gesture before starting audible media.
 - Refresh scheduling migrates old playlist startup schedules to weekly and old EPG Auto/startup schedules to daily; new playlists default weekly and new EPG sources default daily. UI coverage confirms the EPG Auto choice is removed.
+- Sharavoz templates and existing `link-pile.ch/iptv/p/` playlists default/migrate to Flussonic with six archive days; a parser revision refreshes cached channel metadata after migration.
 - Home/refresh behavior keeps the active playing channel and group; without active playback it selects Recent and focuses the latest saved channel when available. A guide with 1–11 programmes settles for five seconds before rendering; a guide with zero programmes renders immediately.
 - In playlist and EPG editor dialogs, Down moves focus to Save when the last editable field has no next geometric focus target.
 - Saving archive mode/duration triggers a playlist reparse; an EPG match with zero programme records clears stale guide cache immediately.

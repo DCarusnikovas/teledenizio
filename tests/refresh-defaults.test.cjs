@@ -40,6 +40,22 @@ test('new and previously startup-refreshed playlists use a weekly schedule', () 
   assert.match(providerTemplates, /refresh:'weekly'/);
 });
 
+test('Sharavoz template and existing link-pile playlist default to Flussonic with six archive days', () => {
+  assert.match(providerTemplates, /archiveType:'flussonic', archiveDays:6/);
+  const values = { 'teledenizio.playlists': JSON.stringify([{ id:'shara', name:'Sharavoz', url:'https://link-pile.ch/iptv/p/example/Playlist.ott.m3u', refresh:'weekly', archiveType:'auto', archiveDays:0 }]) };
+  const localStorage = { getItem(key) { return values[key] || null; }, setItem(key, value) { values[key] = String(value); }, removeItem(key) { delete values[key]; } };
+  const app = loadBrowserScript(path.join(root, 'tizen-app/js/settings/playlist-settings.js'), { localStorage, document:{ getElementById() { return null; } } });
+  app.TeledenizioPlaylistSettings.addIfMissing({ id:'other', url:'https://example.test/other.m3u' });
+  const migrated = app.TeledenizioPlaylistSettings.getDraft()[0];
+  assert.equal(migrated.archiveType, 'flussonic');
+  assert.equal(migrated.archiveDays, 6);
+});
+
+test('archive parser revision triggers one channel refresh after the Sharavoz defaults migrate', () => {
+  assert.match(controller, /playlistParserRevision'\) !== '5'/);
+  assert.match(controller, /setItem\('teledenizio\.playlistParserRevision', '5'\)/);
+});
+
 test('channel and EPG refresh keep active playback, otherwise select the recent group and last recent item', () => {
   assert.match(controller, /manager\.currentUrl && currentChannel \? \{ identity:lastChannelIdentity\(currentChannel\)/);
   assert.match(controller, /function selectRecentView\(\)/);

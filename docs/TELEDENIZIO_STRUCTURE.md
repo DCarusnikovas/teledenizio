@@ -48,7 +48,7 @@ All text-like controls use `core/remote-controls.js` for the same navigation/edi
 
 Matching mode is stored in `teledenizio.epgMatchMode` and selected in the Guide settings pane. Modes are `auto`, `tvg-id`, `exact-name`, `normalized-name`, and `name-hd-sd`:
 
-- `auto`: exact ID → exact full name → normalized full name → quality-suffix fallback.
+- `auto`: unique ID → exact full name → normalized full name → quality-suffix fallback. If multiple playlist channels share one ID, name matching runs before that shared ID so HD/SD variants can map to separate XMLTV entries; the ID remains a fallback if names do not match.
 - `tvg-id`: ID only.
 - `exact-name`: exact case-insensitive full display name.
 - `normalized-name`: ignores case and punctuation while retaining country and quality tokens.

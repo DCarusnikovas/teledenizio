@@ -25,7 +25,7 @@
   function channelNames(channel) {
     return [channel.tvgName, channel.name].filter(Boolean).map(normalize).filter(Boolean);
   }
-  function chooseFeed(channel, feeds, mode, includeChannelsWithoutProgrammes) {
+  function chooseFeed(channel, feeds, mode, includeChannelsWithoutProgrammes, sharedTvgIds) {
     mode = mode || 'auto';
     var names = [channel.tvgName, channel.name].filter(Boolean), id = exact(channel.tvgId);
     function byId() {
@@ -72,6 +72,7 @@
     if (mode === 'exact-name') { result = byName('exact', false); return result; }
     if (mode === 'normalized-name') { result = byName('normalized', false); return result; }
     if (mode === 'name-hd-sd') result = firstWithProgrammes([byName('exact', false), byName('normalized', false), byName('normalized', true)]);
+    else if (sharedTvgIds && id && sharedTvgIds[id]) result = firstWithProgrammes([byName('exact', false), byName('normalized', false), byId(), byName('normalized', true)]);
     else result = firstWithProgrammes([byId(), byName('exact', false), byName('normalized', false), byName('normalized', true)]);
     return result || noProgrammeData;
   }
@@ -167,7 +168,9 @@
     publishProgress({ active:true, percent:0, loaded:0, total:0, sourceIndex:0, sourceCount:selected.length, sourceName:selected[0].name || '', phase:'download' });
     return selected.reduce(function (promise, source, index) {
       return promise.then(function (feeds) {
-      var matchMode = localStorage.getItem('teledenizio.epgMatchMode') || 'auto', channelMatcher = createChannelMatcher(channels, matchMode);
+      var matchMode = localStorage.getItem('teledenizio.epgMatchMode') || 'auto', channelMatcher = createChannelMatcher(channels, matchMode), idCounts = Object.create(null), sharedTvgIds = Object.create(null);
+      channels.forEach(function (channel) { var id = exact(channel.tvgId); if (id) idCounts[id] = (idCounts[id] || 0) + 1; });
+      Object.keys(idCounts).forEach(function (id) { if (idCounts[id] > 1) sharedTvgIds[id] = true; });
       return root.TeledenizioXMLTV.load(source.url, source, index, selected.length, function (update) { publishProgress(Object.assign({ active:true }, update)); }, { channelMatcher:channelMatcher }).then(function (feed) {
             var manualOffset = calculateTimeOffset(source);
             feed.sourceId = source.id; feed.sourceName = source.name; feed.timeOffset = manualOffset; feed.dstOffset = 0; source.lastUpdated = Date.now(); source.lastSizeBytes = Number(feed.xmlSizeBytes) || 0; source.xmltvChannelCount = Number(feed.xmltvChannelCount) || 0; source.xmltvProgrammeRecords = Number(feed.xmltvProgrammeRecords) || 0; source.storedProgrammeCount = Number(feed.storedProgrammeCount) || 0; source.programmeLimitDropped = Number(feed.programmeLimitDropped) || 0; source.irrelevantProgrammeCount = Number(feed.irrelevantProgrammeCount) || 0; source.outsideWindowProgrammeCount = Number(feed.outsideWindowProgrammeCount) || 0; source.invalidProgrammeCount = Number(feed.invalidProgrammeCount) || 0; source.lastError = ''; feeds.push(feed);
@@ -185,9 +188,9 @@
         function matchBatch() {
           var end = Math.min(channels.length, channelIndex + 40);
           for (; channelIndex < end; channelIndex++) {
-            var channel = channels[channelIndex], result = chooseFeed(channel, feeds, matchMode), programme = result && result.feed.programsById[result.id];
+            var channel = channels[channelIndex], result = chooseFeed(channel, feeds, matchMode, false, sharedTvgIds), programme = result && result.feed.programsById[result.id];
             if (result) { matchMethods[result.method] = (matchMethods[result.method] || 0) + 1; channel.epgMatchMethod = result.method; }
-            var diagnosticResult = result || chooseFeed(channel, feeds, matchMode, true);
+            var diagnosticResult = result || chooseFeed(channel, feeds, matchMode, true, sharedTvgIds);
             logLithuanian(channel, diagnosticResult, programme, archiveDepth);
             if (!programme && unmatchedNames.length < 30) unmatchedNames.push(String(channel.name || '').slice(0, 100));
             if (programme) {

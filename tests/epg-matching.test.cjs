@@ -28,6 +28,19 @@ test('auto mode uses exact full names and keeps HD and SD identities separate', 
   assert.equal(match({ name:'LNK HD [LT]' }, [feed], 'auto').id, '19190');
 });
 
+test('auto mode uses channel names before a shared tvg-id so standard and HD variants can map separately', () => {
+  const variantFeed = {
+    namesById:{ 'shared':['Первый канал HD'], 'standard':['Первый канал'] },
+    programsById:{ 'shared':[{ title:'HD schedule' }], 'standard':[{ title:'Standard schedule' }] }
+  };
+  const sharedIds = { shared:true };
+  const hd = match({ name:'Первый канал HD', tvgId:'shared' }, [variantFeed], 'auto', false, sharedIds);
+  const standard = match({ name:'Первый канал', tvgId:'shared' }, [variantFeed], 'auto', false, sharedIds);
+  assert.equal(hd.id, 'shared');
+  assert.equal(standard.id, 'standard');
+  assert.equal(standard.method, 'exact-name');
+});
+
 test('normalization ignores punctuation but preserves country and quality tokens', () => {
   const result = match({ name:'LRT televizija—HD [LT]' }, [feed], 'normalized-name');
   assert.equal(result.id, '19159');

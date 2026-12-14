@@ -450,7 +450,7 @@
   function refreshOnLaunch() {
     var active = window.TeledenizioPlaylistSettings && window.TeledenizioPlaylistSettings.getActive();
     var url = active ? active.url : (localStorage.getItem('teledenizio.playlistUrl') || ''), policy = active ? active.refresh : (localStorage.getItem('teledenizio.refresh') || 'startup');
-    var parserNeedsRefresh = localStorage.getItem('teledenizio.playlistParserRevision') !== '4';
+    var parserNeedsRefresh = localStorage.getItem('teledenizio.playlistParserRevision') !== '5';
     if (url && (startupPending || parserNeedsRefresh || refreshDue(policy, active))) refreshPlaylist(url, false, true).catch(function () {});
     else if (active && active.loadEpg !== false && channels.length) window.TeledenizioEPG.refresh(getEpgChannels(), { playlistEpgUrl:active.epgUrl || '', loadFromPlaylist:true, assignment:active.allEpg === false ? 'selected' : 'all', selectedIds:active.epgSourceIds || [] }).then(function (result) { persistEpgChanges(result, active); window.TeledenizioEPGSettings.syncStatus(); }).catch(function (error) { logError('EPG при запуске', error); });
     else window.TeledenizioStartupScreen.hide();
@@ -622,7 +622,7 @@
     refreshFavoriteScope(); migrateFavoriteKeys();
     state.group = 'all'; state.index = 0;
     localStorage.setItem('teledenizio.channels', JSON.stringify(channels));
-    localStorage.setItem('teledenizio.playlistParserRevision', '4');
+      localStorage.setItem('teledenizio.playlistParserRevision', '5');
     localStorage.setItem('teledenizio.playlistCacheAt', String(Date.now()));
     document.getElementById('playlist-modal').classList.add('hidden');
     document.getElementById('player-status').textContent = tr('playlistChannelsLoaded').replace('{count}', channels.length);
