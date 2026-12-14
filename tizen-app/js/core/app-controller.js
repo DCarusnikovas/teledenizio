@@ -1212,6 +1212,15 @@
     if ((isChannelUp || isChannelDown) && document.getElementById('settings-modal').classList.contains('hidden') && document.getElementById('global-search-modal').classList.contains('hidden') && document.getElementById('parental-pin-modal').classList.contains('hidden') && !window.TeledenizioRemoteControls.isTextInput(document.activeElement)) { if (switchChannelByRemote(isChannelUp ? 1 : -1)) { event.preventDefault(); return; } }
     if (key === 'MediaPlayPause' || key === 'MediaPlay' || key === 'MediaPause' || key === 'MediaStop' || key === 'MediaRewind' || key === 'MediaFastForward' || key === 'Rewind' || key === 'FastForward' || code === 10252 || code === 415 || code === 19 || code === 413 || code === 412 || code === 417) { mediaKeyAction(code === 413 || key === 'MediaStop' ? 'MediaStop' : code === 412 || key === 'MediaRewind' || key === 'Rewind' ? 'MediaRewind' : code === 417 || key === 'MediaFastForward' || key === 'FastForward' ? 'MediaFastForward' : key === 'MediaPlay' || code === 415 ? 'MediaPlay' : key === 'MediaPause' || code === 19 ? 'MediaPause' : 'MediaPlayPause'); event.preventDefault(); return; }
     var exitKey = key === 'Escape' || key === 'Back' || key === 'XF86Back' || code === 10009;
+    var resetDialog = document.getElementById('reset-data-modal');
+    if (!resetDialog.classList.contains('hidden')) {
+      var resetButtons = [document.getElementById('cancel-reset-data'), document.getElementById('confirm-reset-data')], resetIndex = resetButtons.indexOf(document.activeElement);
+      if (exitKey) closeResetDialog();
+      else if (key === 'Enter' || code === 13) { if (resetIndex < 0) resetButtons[0].focus(); else resetButtons[resetIndex].click(); }
+      else if (key === 'ArrowLeft' || key === 'ArrowUp') resetButtons[Math.max(0, resetIndex - 1)].focus();
+      else if (key === 'ArrowRight' || key === 'ArrowDown') resetButtons[Math.min(resetButtons.length - 1, resetIndex + 1)].focus();
+      event.preventDefault(); return;
+    }
     var focusedInput = document.activeElement, remoteControls = window.TeledenizioRemoteControls;
     if (remoteControls.isTextInput(focusedInput)) {
       if (exitKey && remoteControls.isEditing(focusedInput)) { remoteControls.endEdit(focusedInput); event.preventDefault(); return; }
@@ -1276,12 +1285,6 @@
     if (exitKey && favoriteDraft) { finishFavoriteMode(); event.preventDefault(); return; }
     if (exitKey) {
       if (window.TeledenizioMediaLibrary && window.TeledenizioMediaLibrary.isOpen()) { window.TeledenizioMediaLibrary.close(); event.preventDefault(); return; }
-      var resetDialog = document.getElementById('reset-data-modal');
-      if (!resetDialog.classList.contains('hidden')) {
-        if (key === 'Back' || key === 'Escape' || key === 'XF86Back' || code === 10009) closeResetDialog();
-        else { var resetButtons = [document.getElementById('cancel-reset-data'), document.getElementById('confirm-reset-data')], resetIndex = resetButtons.indexOf(document.activeElement); if (key === 'ArrowLeft' || key === 'ArrowUp') resetButtons[Math.max(0, resetIndex - 1)].focus(); else if (key === 'ArrowRight' || key === 'ArrowDown') resetButtons[Math.min(resetButtons.length - 1, resetIndex + 1)].focus(); }
-        event.preventDefault(); return;
-      }
       if (!document.getElementById('exit-modal').classList.contains('hidden')) { var exitButtons = [document.getElementById('cancel-exit'), document.getElementById('confirm-exit')], exitIndex = exitButtons.indexOf(document.activeElement); if (key === 'Back' || key === 'Escape' || key === 'XF86Back' || code === 10009) { hideExitDialog(); } else if (exitIndex > -1 && (key === 'ArrowLeft' || key === 'ArrowUp')) { exitButtons[Math.max(0, exitIndex - 1)].focus(); } else if (exitIndex > -1 && (key === 'ArrowRight' || key === 'ArrowDown')) { exitButtons[Math.min(exitButtons.length - 1, exitIndex + 1)].focus(); } event.preventDefault(); return; }
       if (!document.getElementById('settings-modal').classList.contains('hidden')) {
         var currentSettingsPane = document.querySelector('.settings-pane:not(.hidden)');

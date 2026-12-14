@@ -192,6 +192,16 @@ test('fresh reset opens Favorites while later app launches default to Recent', (
   assert.match(controller, /var state = \{ group:firstLaunch \? 'favorites' : 'recent'/);
 });
 
+test('reset confirmation allows remote arrows to focus Delete and Enter to activate it', () => {
+  const controller = fs.readFileSync(path.join(root, 'tizen-app/js/core/app-controller.js'), 'utf8');
+  const start = controller.indexOf("var resetDialog = document.getElementById('reset-data-modal');", controller.indexOf("document.addEventListener('keydown'"));
+  const end = controller.indexOf('var focusedInput = document.activeElement', start);
+  const modalKeys = controller.slice(start, end);
+  assert.match(modalKeys, /key === 'ArrowRight' \|\| key === 'ArrowDown'[\s\S]{0,130}resetButtons\[Math\.min\(resetButtons\.length - 1, resetIndex \+ 1\)\]\.focus\(\)/);
+  assert.match(modalKeys, /key === 'Enter' \|\| code === 13[\s\S]{0,120}resetButtons\[resetIndex\]\.click\(\)/);
+  assert.ok(start < controller.indexOf('if (exitKey) {', start), 'the reset modal must be handled before the general Back-key branch');
+});
+
 test('PIN modal keeps normal character input unblocked while handling navigation keys', () => {
   const controller = fs.readFileSync(path.join(root, 'tizen-app/js/core/app-controller.js'), 'utf8');
   const start = controller.indexOf("var parentalPinModal = document.getElementById('parental-pin-modal');");
