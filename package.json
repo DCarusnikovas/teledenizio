@@ -1,0 +1,8 @@
+{
+  "name": "teledenizio-tizen",
+  "version": "0.6.12",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.cjs"
+  }
+}

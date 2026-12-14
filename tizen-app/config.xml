@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets"
+        xmlns:tizen="http://tizen.org/ns/widgets"
+        id="http://apkhack.local/tvplayer"
+        version="0.6.12"
+        viewmodes="maximized">
+  <tizen:application id="ApkHackTV1.TvPlayer" package="ApkHackTV1" required_version="3.0" />
+  <name>Teledenizio</name>
+  <description>Personal IPTV player for Samsung Tizen TV</description>
+  <content src="index.html" />
+  <icon src="icon.png" />
+  <access origin="*" subdomains="true" />
+  <tizen:allow-navigation>*</tizen:allow-navigation>
+  <tizen:content-security-policy>
+    default-src * data: blob: 'unsafe-inline'; media-src * data: blob:;
+  </tizen:content-security-policy>
+  <tizen:privilege name="http://tizen.org/privilege/internet" />
+  <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice" />
+  <tizen:privilege name="http://developer.samsung.com/privilege/avplay" />
+  <tizen:profile name="tv-samsung" />
+  <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" hwkey-event="enable" />
+</widget>

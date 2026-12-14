@@ -1,0 +1,27 @@
+# This workspace also contains private source archives and local test data.
+# Only the explicitly unignored Teledenizio source, tests and docs are versioned.
+/*
+!/.gitignore
+!/README.md
+!/package.json
+!/tizen-app/
+!/tests/
+!/docs/
+
+# Keep only markdown documentation in the project docs folder.
+/docs/*
+!/docs/*.md
+
+# Exclude local data, generated packages, logs, credentials and dependency caches.
+**/node_modules/
+**/.env
+**/.env.*
+**/*.log
+**/*.m3u
+**/*.m3u8
+**/*.xmltv
+**/*.wgt
+**/*.apk
+**/*storage-state*
+**/playwright-report/
+**/test-results/

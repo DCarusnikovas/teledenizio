@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teledenizio</title>
+  <link rel="stylesheet" href="css/app.css">
+  <script src="js/i18n/ru.js"></script>
+  <script src="js/i18n/en.js"></script>
+  <script src="js/i18n/lt.js"></script>
+  <script src="js/i18n/lv.js"></script>
+</head>
+<body>
+  <main id="app" tabindex="0">
+    <section id="startup-loading" class="startup-loading hidden" role="status" aria-live="polite">
+      <img src="icon.png" alt="">
+      <div class="startup-spinner" aria-hidden="true"></div>
+      <p data-i18n="startupLoading">Загружаем каналы…</p>
+    </section>
+    <div id="toast-notice" class="toast-notice" role="status" aria-live="polite"></div>
+    <header class="topbar">
+      <div class="brand"><img src="icon.png" alt=""><span>TELEDENIZIO</span></div>
+      <div class="topbar-actions">
+        <button id="global-search-button" class="icon-button" aria-label="Поиск" title="Поиск">⌕</button>
+        <button id="settings-button" class="icon-button" aria-label="Настройки" title="Настройки">⚙</button>
+        <button id="favorites-mode-toggle" class="icon-button favorite-mode-button" aria-label="Избранное" title="Избранное" aria-pressed="false">☆</button>
+        <button id="media-library-button" class="icon-button hidden" aria-label="Медиатека" title="Медиатека"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="13" rx="2.2"></rect><path d="m10 8.5 5.2 3.1-5.2 3.1z"></path><path d="M8 21h8M12 18v3"></path></svg></button>
+      </div>
+      <div class="status" id="player-status">Готово · HTML5</div>
+    </header>
+
+    <section id="global-search-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Поиск">
+      <div class="modal-card global-search-card">
+        <div class="section-head"><h1 data-i18n="searchTitle">Поиск</h1><button id="close-global-search" class="yellow-icon" aria-label="Закрыть">×</button></div>
+        <div class="global-search-scopes" role="group" aria-label="Область поиска">
+          <button class="search-scope active" data-search-scope="all" data-i18n="searchAll">Всё</button>
+          <button class="search-scope" data-search-scope="channels" data-i18n="searchChannels">Каналы</button>
+          <button class="search-scope" data-search-scope="guide" data-i18n="searchGuide">Телегид</button>
+        </div>
+        <input id="global-search-input" class="search" type="search" autocomplete="off" data-i18n-placeholder="searchPrompt" placeholder="Канал, передача или описание">
+        <div id="global-search-status" class="guide-pane-status" data-i18n="searchPrompt">Канал, передача или описание</div>
+        <div id="global-search-results" class="global-search-results"></div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <aside class="groups" aria-label="Группы">
+        <div id="groups-title" class="section-title">ГРУППЫ</div>
+        <div id="group-list"></div>
+      </aside>
+
+      <section class="channels" aria-label="Каналы">
+        <div class="section-head">
+          <div>
+            <div id="live-label" class="eyebrow">LIVE TV</div>
+            <h1 id="group-title">Все каналы</h1>
+          </div>
+        </div>
+        <div id="channel-list" class="channel-list"></div>
+      </section>
+
+      <section id="programme-pane" class="programme-pane" aria-label="ТВ-программа и архив">
+        <div class="section-head"><div><div class="eyebrow">TV GUIDE</div><h1 id="programme-pane-title">Программа</h1></div></div>
+        <p id="programme-pane-status" class="guide-pane-status">Выберите канал, чтобы открыть его программу и архив.</p>
+        <div id="programme-list" class="programme-list"></div>
+      </section>
+
+      <section class="player-panel" aria-label="Плеер">
+        <div id="video-shell" class="video-shell" tabindex="0" aria-label="Область видео">
+          <video id="html5-video" playsinline></video>
+          <div id="avplay-surface" class="avplay-surface hidden">AVPlay</div>
+          <div id="empty-player" class="empty-player">
+            <div class="play-mark">▶</div>
+            <div>Выберите канал</div>
+            <small data-i18n="videoControlsHint">Пульт: OK — полный экран / пауза · Back — назад · Media Stop — остановить</small>
+          </div>
+          <time id="fullscreen-clock" class="fullscreen-clock" aria-live="off">--:--</time>
+          <div id="seek-feedback" class="seek-feedback" aria-live="polite"><span id="seek-position">--:-- / --:--</span><div class="seek-feedback-track"><i id="seek-feedback-value"></i></div></div>
+          <div id="video-transport" class="video-transport" aria-label="Управление видео">
+            <button id="seek-backward" type="button" class="video-transport-button" aria-label="Перемотать назад на 10 секунд">−10 с</button>
+            <button id="video-play-pause" type="button" class="video-transport-button" aria-label="Пауза">Ⅱ</button>
+            <button id="seek-forward" type="button" class="video-transport-button" aria-label="Перемотать вперёд на 10 секунд">+10 с</button>
+            <button id="video-exit-fullscreen" type="button" class="video-transport-button" aria-label="Выйти из полного экрана">⛶</button>
+          </div>
+        </div>
+        <div class="now-playing">
+          <div id="program-info" class="program-info" tabindex="0" role="region" aria-label="Описание телепередачи">
+            <div class="program-heading"><div><div id="now-label" class="eyebrow">СЕЙЧАС</div><h2 id="now-title">Канал не выбран</h2></div><time id="local-clock">--:--</time></div>
+            <div class="program-timing"><span id="program-time">--:-- – --:--</span><span id="program-until">--:--</span></div>
+            <h3 id="program-title">EPG появится после загрузки плейлиста</h3>
+            <div class="program-progress"><span id="program-progress-value"></span></div>
+            <p id="program-description" class="program-description"></p>
+            <p id="program-next" class="program-next"></p>
+            <button id="audio-track-button" type="button" class="audio-track-button hidden" data-value="" aria-label="Аудиодорожка">Аудиодорожка</button>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section id="media-library-screen" class="media-library-screen hidden" role="region" aria-labelledby="media-library-title">
+      <header class="media-library-header">
+        <div><div class="eyebrow" data-i18n="mediaLibraryEyebrow">VOD</div><h1 id="media-library-title" data-i18n="mediaLibrary">Медиатека</h1></div>
+        <button id="media-library-back" class="ghost" data-i18n="back">Назад</button>
+      </header>
+      <div class="media-library-content">
+        <section class="media-library-card">
+          <div class="section-head"><div><div class="eyebrow" data-i18n="mediaLibrarySource">ИСТОЧНИК</div><h2 data-i18n="mediaLibraryPortal">VPortal</h2></div></div>
+          <p class="modal-message" data-i18n="mediaLibraryIntro">Фильмы и сериалы будут отдельны от Live TV, EPG и архива.</p>
+          <p id="media-library-catalog-status" class="media-library-status" data-i18n="mediaLibraryProtocolPending">Каталог появится после подключения и проверки протокола VPortal для этого источника.</p>
+          <p class="modal-message" data-i18n="mediaLibrarySettingsHint">Источник настраивается в разделе «Медиатека» в настройках.</p>
+        </section>
+        <section class="media-library-card media-library-catalog" aria-live="polite">
+          <div class="section-head"><div><div class="eyebrow" data-i18n="mediaLibraryCatalog">КАТАЛОГ</div><h2 data-i18n="mediaLibraryFilmsSeries">Фильмы и сериалы</h2></div></div>
+          <p class="modal-message" data-i18n="mediaLibraryProtocolPending">Каталог появится после подключения и проверки протокола VPortal для этого источника.</p>
+        </section>
+      </div>
+    </section>
+
+    <footer class="hintbar">
+      <span id="hint-move"><b>↑ ↓</b> выбор</span><span id="hint-open"><b>OK</b> открыть</span><span id="hint-groups"><b>← →</b> группы</span><span id="hint-settings"><b>↑ вверху</b> настройки</span><span id="hint-back"><b>BACK</b> выход</span>
+    </footer>
+
+    <div id="playlist-modal" class="modal hidden" role="dialog" aria-label="Плейлист">
+      <div class="modal-card">
+        <div class="section-head"><div><div class="eyebrow">НАСТРОЙКА</div><h2>Добавить M3U-плейлист</h2></div><button id="close-modal" class="ghost">Закрыть</button></div>
+        <label class="field-label" for="playlist-url">URL плейлиста</label>
+        <input id="playlist-url" class="search" type="url" placeholder="https://example.com/playlist.m3u">
+        <div class="modal-actions"><button id="load-url" class="accent">Загрузить URL</button><button id="clear-playlist" class="ghost">Очистить</button></div>
+        <p id="playlist-message" class="modal-message">Можно вставить URL M3U. Сохранённый плейлист останется на телевизоре.</p>
+      </div>
+    </div>
+
+    <div id="settings-modal" class="settings-screen hidden" role="dialog" aria-label="Настройки">
+      <aside class="settings-sidebar">
+        <div class="settings-title"><button id="close-settings" class="back-button">×</button><div><div class="eyebrow">TELEDENIZIO</div><h2>Настройки</h2></div></div>
+        <button class="settings-nav-item active" data-settings="playlists">Плейлисты <span>›</span></button>
+        <button class="settings-nav-item" data-settings="groups">Скрытые группы <span>›</span></button>
+        <button class="settings-nav-item" data-settings="guide">Программа передач <span>›</span></button>
+        <button class="settings-nav-item" data-settings="playback">Воспроизведение <span>›</span></button>
+        <button class="settings-nav-item" data-settings="advanced">Дополнительно <span>›</span></button>
+        <button class="settings-nav-item" data-settings="appearance">Внешний вид <span>›</span></button>
+        <button class="settings-nav-item" data-settings="media">Медиатека <span>›</span></button>
+        <button class="settings-nav-item" data-settings="language">Язык <span>›</span></button>
+        <button class="settings-nav-item" data-settings="diagnostics">Консоль ошибок <span>›</span></button>
+      </aside>
+      <section class="settings-content">
+        <div id="settings-pane-playlists" class="settings-pane">
+          <div class="section-head"><div><div class="eyebrow" data-i18n="sources">ИСТОЧНИКИ</div><h1 data-i18n="playlists">Плейлисты</h1></div><div class="header-actions"><button id="refresh-playlist" class="ghost" data-i18n="refresh">Обновить</button><button id="add-playlist" class="yellow-icon" aria-label="Добавить плейлист">＋</button></div></div>
+          <div id="settings-playlist-list" class="settings-playlist-list"></div>
+          <p id="playlist-cache-status" class="modal-message">Выберите один активный плейлист. Он будет загружен после нажатия «Сохранить».</p>
+        </div>
+        <div id="settings-pane-groups" class="settings-pane hidden">
+          <div class="section-head"><div><div class="eyebrow" data-i18n="groups">ГРУППЫ</div><h1 data-i18n="manageGroupsTitle">Скрытые группы</h1></div></div>
+          <p class="modal-message" data-i18n="hiddenGroupsHelp">Можно скрывать группы и отдельные каналы. Скрытые элементы исключаются из эфира, избранного, истории и поиска. Изменения применяются после сохранения.</p>
+          <div class="channel-visibility-tools"><input id="channel-visibility-search" class="search" type="text" autocomplete="off" data-i18n-placeholder="channelFilterPlaceholder" placeholder="Поиск по названию, группе или TVG ID"><button id="channel-visibility-bulk" class="ghost" type="button" disabled data-i18n="hideSearchMatches">Скрыть найденные</button></div>
+          <p id="channel-visibility-match-count" class="channel-visibility-match-count" aria-live="polite"></p>
+          <div id="group-visibility-list" class="group-visibility-list"></div>
+        </div>
+        <div id="settings-pane-guide" class="settings-pane hidden">
+          <div class="section-head"><div><div class="eyebrow">EPG / XMLTV</div><h1 data-i18n="guide">Программа передач</h1></div><div class="header-actions"><button id="refresh-epg" class="ghost" data-i18n="refreshEpg">Обновить EPG</button><button id="add-epg-source" class="yellow-icon" aria-label="Добавить EPG">＋</button></div></div>
+          <label class="field-label" for="settings-epg-match-mode" data-i18n="epgMatchModeLabel">Сопоставление каналов</label>
+          <select id="settings-epg-match-mode" class="search">
+            <option value="auto" data-i18n="epgMatchAuto">Авто: ID и имена по порядку</option>
+            <option value="tvg-id" data-i18n="epgMatchIdOnly">Только tvg-id</option>
+            <option value="exact-name" data-i18n="epgMatchExactName">Только точное имя</option>
+            <option value="normalized-name" data-i18n="epgMatchNormalizedName">Имя с нормализацией</option>
+            <option value="name-hd-sd" data-i18n="epgMatchQualityFallback">Имя + запасное совпадение HD/SD</option>
+          </select>
+          <label class="synthetic-guide-toggle"><input id="settings-synthetic-guide" type="checkbox"><span data-i18n="syntheticGuideLabel">Создавать временную сетку, если EPG не найден</span></label>
+          <p class="synthetic-guide-help" data-i18n="syntheticGuideHelp">Показывает почасовые условные интервалы без названий передач. Архив по ним недоступен.</p>
+          <div id="epg-progress" class="epg-progress hidden" role="status" aria-live="polite"><div class="epg-progress-label"><span id="epg-progress-text"></span><strong id="epg-progress-percent">0%</strong></div><div id="epg-progress-track" class="epg-progress-track" role="progressbar" aria-label="Загрузка EPG" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="epg-progress-value"></span></div></div>
+          <div id="epg-match-summary" class="epg-match-summary" aria-live="polite"></div>
+          <div class="active-epg-limit"><div><h2 data-i18n="epgActiveLimit">Лимит активных программ передач</h2><p data-i18n="epgLimitDescription">На телевизоре лучше держать включёнными не более двух источников.</p></div><strong id="epg-active-count">0 / 2</strong><span>›</span></div>
+          <div id="epg-source-list" class="epg-source-list"></div>
+          <p id="epg-status" class="modal-message" data-i18n="epgMatchHint">Авто: tvg-id → точное имя → нормализованное имя → запасное HD/SD-сопоставление.</p>
+        </div>
+        <div id="settings-pane-playback" class="settings-pane hidden">
+          <div class="eyebrow">ПЛЕЕР</div><h1>Воспроизведение</h1>
+          <label class="field-label" for="settings-player">Основной плеер</label><select id="settings-player" class="search"><option value="HTML5">HTML5 video</option><option value="AVPlay">Tizen AVPlay</option><option value="HLS">HLS Player</option></select>
+          <label class="check-row live-seek-setting"><input id="settings-live-seek" type="checkbox"><span data-i18n="liveSeekSetting">Разрешить перемотку в прямом эфире, если поток поддерживает DVR</span></label>
+          <label class="field-label seek-step-label" for="settings-seek-step" data-i18n="seekStepSetting">Шаг перемотки</label><select id="settings-seek-step" class="search"><option value="10" data-i18n="seekStep10">10 секунд</option><option value="20" data-i18n="seekStep20">20 секунд</option><option value="30" data-i18n="seekStep30">30 секунд</option><option value="40" data-i18n="seekStep40">40 секунд</option><option value="50" data-i18n="seekStep50">50 секунд</option><option value="60" data-i18n="seekStep60">1 минута</option></select>
+          <label class="field-label" for="settings-quality" data-i18n="streamQuality">Стартовое качество HLS</label><select id="settings-quality" class="search"><option value="auto" data-i18n="qualityAuto">Авто</option><option value="lowest" data-i18n="qualityLowest">Низкое</option><option value="average" data-i18n="qualityAverage">Среднее</option><option value="highest" data-i18n="qualityHighest">Высокое</option></select>
+          <p class="modal-message" data-i18n="qualityNote">AVPlay задаёт стартовый битрейт; адаптивный поток может менять качество во время просмотра.</p>
+        </div>
+        <div id="settings-pane-advanced" class="settings-pane hidden">
+          <div class="eyebrow" data-i18n="advanced"></div><h1 data-i18n="networkBuffer"></h1>
+          <p class="modal-message" data-i18n="bufferPlayerNote"></p>
+          <select id="settings-buffer" class="hidden" aria-hidden="true" tabindex="-1"><option value="very-small" data-i18n="bufferVerySmall"></option><option value="small" data-i18n="bufferSmall"></option><option value="normal" data-i18n="bufferNormal"></option><option value="medium" data-i18n="bufferMedium"></option><option value="large" data-i18n="bufferLarge"></option><option value="very-large" data-i18n="bufferVeryLarge"></option></select>
+          <div id="buffer-choice-list" class="buffer-choice-list" role="radiogroup">
+            <button type="button" class="buffer-choice" data-buffer="very-small" role="radio" aria-checked="false"><span data-i18n="bufferVerySmall"></span><span class="buffer-check"></span></button>
+            <button type="button" class="buffer-choice" data-buffer="small" role="radio" aria-checked="false"><span data-i18n="bufferSmall"></span><span class="buffer-check"></span></button>
+            <button type="button" class="buffer-choice" data-buffer="normal" role="radio" aria-checked="false"><span data-i18n="bufferNormal"></span><span class="buffer-check"></span></button>
+            <button type="button" class="buffer-choice" data-buffer="medium" role="radio" aria-checked="false"><span data-i18n="bufferMedium"></span><span class="buffer-check"></span></button>
+            <button type="button" class="buffer-choice" data-buffer="large" role="radio" aria-checked="false"><span data-i18n="bufferLarge"></span><span class="buffer-check"></span></button>
+            <button type="button" class="buffer-choice" data-buffer="very-large" role="radio" aria-checked="false"><span data-i18n="bufferVeryLarge"></span><span class="buffer-check"></span></button>
+          </div>
+          <div class="recent-settings">
+            <label class="settings-check-row" for="settings-recent-enabled"><span data-i18n="recentGroupEnabled"></span><input id="settings-recent-enabled" type="checkbox" checked></label>
+            <label class="field-label" for="settings-recent-limit" data-i18n="recentChannelCount"></label>
+            <input id="settings-recent-limit" class="search" type="number" min="1" max="100" step="1" value="10">
+          </div>
+          <section class="reset-data-section">
+            <h2 data-i18n="resetDataTitle">Удаление всех данных</h2>
+            <p class="modal-message" data-i18n="resetDataHelp">Удалит плейлисты, кэш каналов, EPG, журнал и настройки. Приложение вернётся к исходному состоянию.</p>
+            <button type="button" id="reset-all-data" class="ghost danger-text" data-i18n="resetDataButton">Удалить все данные</button>
+          </section>
+        </div>
+        <div id="settings-pane-appearance" class="settings-pane hidden">
+          <div class="eyebrow">ИНТЕРФЕЙС</div><h1>Внешний вид</h1>
+          <label class="field-label" for="settings-font">Размер текста</label><select id="settings-font" class="search"><option value="normal">Обычный</option><option value="large">Крупный</option></select>
+          <label class="field-label" for="settings-timezone" data-i18n="timeZoneLabel">Часовой пояс</label>
+          <select id="settings-timezone" class="search"><option value="auto" data-i18n="timeZoneAuto">Авто: как настроено на телевизоре</option><option value="Europe/Vilnius" data-i18n="timeZoneVilnius">Вильнюс</option><option value="Europe/Riga" data-i18n="timeZoneRiga">Рига</option><option value="Europe/Dublin" data-i18n="timeZoneDublin">Дублин</option><option value="Europe/London" data-i18n="timeZoneLondon">Лондон</option><option value="Europe/Moscow" data-i18n="timeZoneMoscow">Москва</option></select>
+          <p class="modal-message" data-i18n="timeZoneHelp">Авто использует часовой пояс телевизора и автоматически учитывает переход на летнее и зимнее время.</p>
+          <label class="settings-check-row" for="settings-fullscreen-clock"><span data-i18n="fullscreenClockLabel">Показывать часы поверх полноэкранного видео</span><input id="settings-fullscreen-clock" type="checkbox"></label>
+          <label class="field-label" for="settings-fullscreen-clock-position" data-i18n="fullscreenClockPosition">Положение часов</label><select id="settings-fullscreen-clock-position" class="search"><option value="right" data-i18n="topRight">Справа сверху</option><option value="left" data-i18n="topLeft">Слева сверху</option></select>
+        </div>
+        <div id="settings-pane-media" class="settings-pane hidden">
+          <div class="eyebrow" data-i18n="mediaLibraryEyebrow">VOD</div><h1 data-i18n="mediaLibrary">Медиатека</h1>
+          <p class="modal-message" data-i18n="mediaLibraryIntro">Фильмы и сериалы будут отдельны от Live TV, EPG и архива.</p>
+          <label class="field-label" for="media-library-link" data-i18n="mediaLibraryLinkLabel">Ссылка VPortal</label>
+          <input id="media-library-link" class="search" type="url" autocomplete="off" placeholder="portal::[key:…]https://…">
+          <p class="modal-message" data-i18n="mediaLibraryLinkHelp">Ссылка хранится локально на телевизоре. Не добавляйте её в скриншоты или журналы.</p>
+          <p id="media-library-source-status" class="media-library-status" data-i18n="mediaLibraryNotConfigured">Портал ещё не настроен.</p>
+          <p class="modal-message" data-i18n="mediaLibraryProtocolPending">Каталог появится после подключения и проверки протокола VPortal для этого источника.</p>
+        </div>
+        <div id="settings-pane-language" class="settings-pane hidden">
+          <div class="eyebrow">ЯЗЫК</div><h1>Язык</h1>
+          <label class="field-label" for="settings-language-choice">Язык интерфейса</label>
+          <button id="settings-language-choice" class="setting-choice" data-value="ru">Русский <span>›</span></button>
+        </div>
+        <div id="settings-pane-diagnostics" class="settings-pane hidden">
+          <div class="section-head"><div><div class="eyebrow">TELEDENIZIO</div><h1 data-i18n="diagnostics">Консоль ошибок</h1></div><button id="clear-diagnostics" class="ghost" data-i18n="clearErrors">Очистить</button></div>
+          <p class="modal-message" data-i18n="diagnosticsDescription">Журнал хранится только на этом телевизоре. Повторяющиеся ошибки сгруппированы.</p>
+          <p id="diagnostics-summary" class="diagnostics-summary"></p>
+          <div id="diagnostics-list" class="diagnostics-list" role="log" aria-live="polite"></div>
+          <section id="diagnostics-detail" class="diagnostics-detail"><h2 id="diagnostics-detail-title" data-i18n="selectDiagnostic">Выберите запись, чтобы посмотреть детали</h2><pre id="diagnostics-detail-text"></pre></section>
+        </div>
+        <div class="settings-actions"><button id="save-settings" class="accent">Сохранить</button><button id="cancel-settings" class="ghost">Отмена</button></div>
+      </section>
+    </div>
+
+    <div id="playlist-editor-modal" class="modal hidden" role="dialog" aria-label="Редактирование плейлиста">
+      <div class="modal-card playlist-editor-card">
+        <div class="section-head"><div><div class="eyebrow" data-i18n="playlist">ПЛЕЙЛИСТ</div><h2 id="playlist-editor-title">Добавить плейлист</h2></div><button id="close-playlist-editor" class="ghost">×</button></div>
+        <label class="field-label" for="playlist-editor-name" data-i18n="name">Название</label><input id="playlist-editor-name" class="search" type="text" placeholder="Например, Основной">
+        <label class="field-label" for="playlist-editor-type" data-i18n="sourceFormat">Формат источника</label><select id="playlist-editor-type" class="search"><option value="m3u" data-i18n="m3uUrl">M3U / M3U8 по URL</option></select>
+        <label class="field-label" for="playlist-editor-url" data-i18n="playlistUrl">URL плейлиста</label><input id="playlist-editor-url" class="search" type="url" placeholder="https://example.com/playlist.m3u">
+        <label class="check-row"><input id="playlist-editor-active" type="checkbox"><span data-i18n="setActiveOnSave">Сделать активным при сохранении настроек</span></label>
+        <label class="field-label" for="playlist-editor-refresh" data-i18n="refreshFrequency">Как часто обновлять?</label><select id="playlist-editor-refresh" class="search"><option value="startup" data-i18n="onStartup">При каждом запуске</option><option value="hourly" data-i18n="hourly">Ежечасно</option><option value="daily" data-i18n="daily">Ежедневно</option><option value="weekly" data-i18n="weekly">Еженедельно</option><option value="manual" data-i18n="manual">Только вручную</option></select>
+        <label class="field-label" for="playlist-editor-archive" data-i18n="archiveType">Тип архива</label><select id="playlist-editor-archive" class="search"><option value="auto" data-i18n="fromPlaylist">Как указано в плейлисте</option><option value="flussonic">Flussonic</option><option value="shift" data-i18n="archiveShift">Shift</option><option value="xc">Xtream Codes</option><option value="append">Append</option><option value="default">Default</option></select>
+        <label class="field-label" for="playlist-editor-archive-days" data-i18n="archiveDays">Длительность архива (дней)</label><select id="playlist-editor-archive-days" class="search"><option value="0" data-i18n="playlistDefault">Из плейлиста / не задано</option><option value="1">1</option><option value="3">3</option><option value="6">6</option><option value="7">7</option></select>
+        <label class="check-row"><input id="playlist-editor-load-epg" type="checkbox" checked><span data-i18n="epgFromPlaylist">Загружать программу передач из плейлиста (если доступна)</span></label>
+        <label class="check-row"><input id="playlist-editor-all-epg" type="checkbox" checked><span data-i18n="useAllEpg">Использовать все включённые программы передач</span></label>
+        <div id="playlist-editor-epg-sources" class="playlist-editor-epg-sources hidden"></div>
+        <div class="modal-actions"><button id="save-playlist-editor" class="accent">Готово</button><button id="delete-playlist-editor" class="ghost">Удалить</button></div>
+      </div>
+    </div>
+
+    <div id="epg-editor-modal" class="modal hidden" role="dialog" aria-label="Редактирование источника EPG">
+      <div class="modal-card epg-editor-card">
+        <div class="section-head"><div><div class="eyebrow">EPG / XMLTV</div><h2 id="epg-editor-title">Новая программа передач</h2></div><button id="close-epg-editor" class="ghost">×</button></div>
+        <label class="field-label" for="epg-editor-name" data-i18n="epgSourceName">Название источника</label><input id="epg-editor-name" class="search" type="text" placeholder="Например, Основной EPG">
+        <label class="field-label" for="epg-editor-url" data-i18n="xmltvUrl">Ссылка XMLTV</label><input id="epg-editor-url" class="search" type="url" placeholder="https://example.com/guide.xml">
+        <p class="modal-message" data-i18n="epgSourceHelp">Укажите ссылку на XMLTV. Поддерживаются HTTP и HTTPS.</p>
+        <p id="epg-editor-error" class="modal-message danger-text hidden"></p>
+        <label class="check-row"><input id="epg-editor-enabled" type="checkbox" checked><span data-i18n="epgEnableSource">Включить программу</span></label>
+        <label class="field-label" for="epg-editor-frequency" data-i18n="refreshFrequency">Как часто обновлять?</label><select id="epg-editor-frequency" class="search"><option value="startup" data-i18n="auto">Авто</option><option value="6h" data-i18n="every6h">Каждые 6 часов</option><option value="12h" data-i18n="every12h">Каждые 12 часов</option><option value="18h" data-i18n="every18h">Каждые 18 часов</option><option value="daily" data-i18n="daily">Ежедневно</option><option value="2d" data-i18n="every2d">Каждые 2 дня</option><option value="3d" data-i18n="every3d">Каждые 3 дня</option><option value="4d" data-i18n="every4d">Каждые 4 дня</option><option value="5d" data-i18n="every5d">Каждые 5 дней</option><option value="6d" data-i18n="every6d">Каждые 6 дней</option><option value="7d" data-i18n="every7d">Каждые 7 дней</option></select>
+        <label class="field-label" for="epg-editor-offset" data-i18n="epgSourceOffset">Смещение времени</label><input id="epg-editor-offset" class="search" type="number" step="0.5" value="0">
+        <label class="settings-check-row" for="epg-editor-offset-enabled"><span data-i18n="epgOffsetEnabled">Применять ручную поправку</span><input id="epg-editor-offset-enabled" type="checkbox"></label>
+        <label class="field-label" for="epg-editor-dst-offset" data-i18n="epgDaylightAdjustment">Поправка на летнее время</label><select id="epg-editor-dst-offset" class="search"><option value="0" data-i18n="noAdjustment">Не добавлять</option><option value="1" data-i18n="plusHour">+1 час</option><option value="-1" data-i18n="minusHour">−1 час</option></select>
+        <p class="modal-message" data-i18n="epgTimeZoneHelp">XMLTV с часовым поясом автоматически переводится в локальное время. Ручную поправку включайте, только если источник отдаёт неверное время.</p>
+        <div class="modal-actions"><button id="delete-epg-editor" class="ghost danger-text" data-i18n="deleteEpg">Удалить программу</button><button id="save-epg-editor" class="accent" data-i18n="done">Готово</button></div>
+      </div>
+    </div>
+
+    <div id="exit-modal" class="modal hidden" role="dialog" aria-label="Выход">
+      <div class="modal-card exit-card">
+        <div class="eyebrow">TELEDENIZIO</div>
+        <h2>Выйти из приложения?</h2>
+        <p class="modal-message">Воспроизведение будет остановлено.</p>
+        <div class="modal-actions"><button id="cancel-exit" class="accent">Остаться</button><button id="confirm-exit" class="ghost">Выйти</button></div>
+      </div>
+    </div>
+
+    <div id="reset-data-modal" class="modal hidden" role="alertdialog" aria-labelledby="reset-data-title" aria-describedby="reset-data-message">
+      <div class="modal-card exit-card">
+        <div class="eyebrow">TELEDENIZIO</div>
+        <h2 id="reset-data-title" data-i18n="resetDataConfirmTitle">Удалить все данные приложения?</h2>
+        <p id="reset-data-message" class="modal-message" data-i18n="resetDataConfirmMessage">Плейлисты, EPG, кэш и журнал будут удалены, все настройки вернутся к значениям по умолчанию.</p>
+        <div class="modal-actions"><button id="cancel-reset-data" class="accent" data-i18n="cancel">Отмена</button><button id="confirm-reset-data" class="ghost danger-text" data-i18n="resetDataButton">Удалить все данные</button></div>
+      </div>
+    </div>
+
+    <div id="choice-modal" class="modal hidden" role="dialog" aria-label="Выбор значения">
+      <div class="modal-card choice-card">
+        <div class="eyebrow" id="choice-title">Выбор</div>
+        <div id="choice-list" class="choice-list"></div>
+        <p class="modal-message">↑/↓ — выбрать · Enter — подтвердить · Back — отмена</p>
+      </div>
+    </div>
+
+    <div id="playlist-save-modal" class="modal hidden" role="dialog" aria-label="Результат плейлиста">
+      <div class="modal-card playlist-result-card">
+        <div class="eyebrow">ПЛЕЙЛИСТ</div>
+        <h2 id="playlist-result-title">Плейлист</h2>
+        <p id="playlist-result-summary" class="modal-message"></p>
+        <div class="modal-actions"><button id="close-playlist-result" class="accent">OK</button></div>
+      </div>
+    </div>
+  </main>
+  <script src="js/diagnostics/diagnostics.js"></script>
+  <script src="js/core/startup-screen.js"></script>
+  <script src="js/player/fullscreen-clock.js"></script>
+  <script src="js/player/vendor/hls.min.js"></script>
+  <script src="js/player/player.js"></script>
+  <script src="js/epg/xmltv-stream.js"></script>
+  <script src="js/epg/channel-scope.js"></script>
+  <script src="js/epg/synthetic-guide.js"></script>
+  <script src="js/epg/epg-manager.js"></script>
+  <script src="js/guide/catchup-url.js"></script>
+  <script src="js/settings/epg-settings.js"></script>
+  <script src="js/settings/playlist-settings.js"></script>
+  <script src="js/settings/channel-visibility.js"></script>
+  <script src="js/navigation/view-state.js"></script>
+  <script src="js/media-library/media-library.js"></script>
+  <script src="js/core/remote-controls.js"></script>
+  <script src="js/core/app-controller.js"></script>
+</body>
+</html>
