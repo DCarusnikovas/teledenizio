@@ -2,7 +2,7 @@
 <widget xmlns="http://www.w3.org/ns/widgets"
         xmlns:tizen="http://tizen.org/ns/widgets"
         id="http://apkhack.local/tvplayer"
-        version="0.7.6"
+        version="0.7.7"
         viewmodes="maximized">
   <tizen:application id="ApkHackTV1.TvPlayer" package="ApkHackTV1" required_version="3.0" />
   <name>Teledenizio</name>

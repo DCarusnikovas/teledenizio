@@ -140,3 +140,12 @@ test('remote channel navigation is scoped to the currently rendered group and re
   assert.match(controller, /key === 'MediaFastForward'[\s\S]{0,150}seekPlayback\(seekStepSeconds\(\)\)/);
   assert.match(controller, /key === 'MediaStop'[\s\S]{0,120}togglePlayback\(\)/);
 });
+
+test('Samsung media keys are registered and Play, Pause, and Play/Pause have direct actions', () => {
+  const controller = fs.readFileSync(path.join(__dirname, '../tizen-app/js/core/app-controller.js'), 'utf8');
+  assert.match(controller, /\['ChannelUp','ChannelDown','MediaPlayPause','MediaPlay','MediaPause','MediaStop','MediaRewind','MediaFastForward'\]/);
+  assert.match(controller, /if \(key === 'MediaPlay'\) \{ resumePlayback\(\); return true; \}/);
+  assert.match(controller, /if \(key === 'MediaPause'\) \{ pausePlayback\(\); return true; \}/);
+  assert.match(controller, /function startSelectedPlayback\(\)[\s\S]{0,150}selectChannel\(channel\)/);
+  assert.match(controller, /if \(!manager\.currentUrl\) \{ startSelectedPlayback\(\); return; \}/);
+});

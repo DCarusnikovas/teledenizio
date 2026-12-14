@@ -6,10 +6,12 @@
     return localStorage.getItem('teledenizio.playlistUrl') || '';
   }
   var firstLaunch = localStorage.getItem('teledenizio.initialized') !== 'true';
+  var resetCompleted = false;
+  try { resetCompleted = sessionStorage.getItem('teledenizio.resetCompleted') === 'true'; if (resetCompleted) sessionStorage.removeItem('teledenizio.resetCompleted'); } catch (_) {}
   var initialChannels = loadSavedChannels(), startupPending = !initialChannels && !!configuredPlaylistUrl();
   var channels = initialChannels || [];
   if (startupPending) window.TeledenizioStartupScreen.show(); else window.TeledenizioStartupScreen.hide();
-  var state = { group:'favorites', index:0, filtered:channels.slice(), screen:'groups', programmeIndex:0 };
+  var state = { group:firstLaunch ? 'favorites' : 'recent', index:0, filtered:channels.slice(), screen:'groups', programmeIndex:0 };
   var settingsDraft = {};
   var currentChannel = null;
   var suppressChannelPreview = false;
@@ -659,16 +661,23 @@
   function confirmExit() { manager.stop(); try { if (window.tizen && tizen.application) tizen.application.getCurrentApplication().exit(); else window.close(); } catch (_) { document.getElementById('player-status').textContent = tr('playerStopped'); hideExitDialog(); } }
   function closeResetDialog() { document.getElementById('reset-data-modal').classList.add('hidden'); }
   function resetAllAppData() {
-    try { manager.stop(); } catch (stopError) { try { logError('Остановка плеера перед сбросом', stopError); } catch (_) {} }
-    try {
-      var keys = [];
-      for (var i = 0; i < localStorage.length; i++) { var key = localStorage.key(i); if (key && key.indexOf('teledenizio.') === 0) keys.push(key); }
-      keys.forEach(function (key) { localStorage.removeItem(key); });
-      try { for (var j = sessionStorage.length - 1; j >= 0; j--) { var sessionKey = sessionStorage.key(j); if (sessionKey && sessionKey.indexOf('teledenizio.') === 0) sessionStorage.removeItem(sessionKey); } } catch (_) {}
-      location.reload();
-    } catch (error) {
-      closeResetDialog(); logError('Сброс данных', error); showToast(tr('resetDataFailed'));
-    }
+    document.getElementById('confirm-reset-data').disabled = true;
+    document.getElementById('reset-progress-modal').classList.remove('hidden');
+    setTimeout(function () {
+      try { manager.stop(); } catch (stopError) { try { logError('Остановка плеера перед сбросом', stopError); } catch (_) {} }
+      try {
+        var keys = [];
+        for (var i = 0; i < localStorage.length; i++) { var key = localStorage.key(i); if (key && key.indexOf('teledenizio.') === 0) keys.push(key); }
+        keys.forEach(function (key) { localStorage.removeItem(key); });
+        try { for (var j = sessionStorage.length - 1; j >= 0; j--) { var sessionKey = sessionStorage.key(j); if (sessionKey && sessionKey.indexOf('teledenizio.') === 0) sessionStorage.removeItem(sessionKey); } sessionStorage.setItem('teledenizio.resetCompleted', 'true'); }
+        catch (sessionError) { logError('Флаг завершения сброса', sessionError); }
+        location.reload();
+      } catch (error) {
+        document.getElementById('reset-progress-modal').classList.add('hidden');
+        document.getElementById('confirm-reset-data').disabled = false;
+        closeResetDialog(); logError('Сброс данных', error); showToast(tr('resetDataFailed'));
+      }
+    }, 80);
   }
 
   function guideCacheKey() { return 'teledenizio.guideCache.' + (localStorage.getItem('teledenizio.activePlaylistId') || 'default'); }
@@ -979,13 +988,18 @@
     renderProgramInfo(displayChannel);
   }
   function togglePlayback() {
-    if (manager.isPaused()) {
-      var resumed = manager.resume();
-      if (resumed && typeof resumed.catch === 'function') resumed.catch(function (error) { logError('Плеер · продолжение', error); document.getElementById('player-status').textContent = tr('playbackResumeFailed'); });
-      document.getElementById('player-status').textContent = tr('playbackStarted');
-    } else {
-      manager.pause(); document.getElementById('player-status').textContent = tr('playbackPaused');
-    }
+    if (!manager.currentUrl) { startSelectedPlayback(); return; }
+    if (manager.isPaused()) resumePlayback(); else pausePlayback();
+  }
+  function startSelectedPlayback() { var channel = currentChannel || state.filtered[state.index]; if (channel) selectChannel(channel); }
+  function resumePlayback() {
+    if (!manager.currentUrl) { startSelectedPlayback(); return; }
+    var resumed = manager.resume();
+    if (resumed && typeof resumed.catch === 'function') resumed.catch(function (error) { logError('Плеер · продолжение', error); document.getElementById('player-status').textContent = tr('playbackResumeFailed'); });
+    document.getElementById('player-status').textContent = tr('playbackStarted'); updatePlayPauseButton();
+  }
+  function pausePlayback() {
+    if (manager.currentUrl && !manager.isPaused()) { manager.pause(); document.getElementById('player-status').textContent = tr('playbackPaused'); }
     updatePlayPauseButton();
   }
   function updatePlayPauseButton() { var button = document.getElementById('video-play-pause'); if (!button) return; var paused = manager.isPaused(); button.textContent = paused ? '▶' : 'Ⅱ'; button.setAttribute('aria-label', tr(paused ? 'resume' : 'pause')); }
@@ -1037,7 +1051,9 @@
     if (seekHoldTimer) { clearInterval(seekHoldTimer); seekHoldTimer = null; }
   }
   function mediaKeyAction(key) {
-    if (key === 'MediaPlayPause' || key === 'PlayPause' || key === 'MediaPlay' || key === 'MediaPause' || key === 'MediaStop') {
+    if (key === 'MediaPlay') { resumePlayback(); return true; }
+    if (key === 'MediaPause') { pausePlayback(); return true; }
+    if (key === 'MediaPlayPause' || key === 'PlayPause' || key === 'MediaStop') {
       togglePlayback(); return true;
     }
     if (key === 'MediaRewind' || key === 'Rewind') { seekPlayback(-seekStepSeconds()); return true; }
@@ -1130,6 +1146,7 @@
   });
   document.getElementById('cancel-reset-data').addEventListener('click', closeResetDialog);
   document.getElementById('confirm-reset-data').addEventListener('click', resetAllAppData);
+  document.getElementById('reset-success-ok').addEventListener('click', function () { document.getElementById('reset-success-modal').classList.add('hidden'); document.getElementById('app').focus(); });
   window.addEventListener('teledenizio:epg-progress', updateEpgProgressUI);
   document.querySelectorAll('.settings-nav-item').forEach(function (item) { item.addEventListener('click', function () {
     showSettingsPane(item.dataset.settings, false);
@@ -1187,6 +1204,9 @@
   // same here and keep focus movement under our control.
   document.addEventListener('keydown', function (event) {
     var key = event.key, code = event.keyCode;
+    var resetProgress = document.getElementById('reset-progress-modal'), resetSuccess = document.getElementById('reset-success-modal');
+    if (!resetProgress.classList.contains('hidden')) { event.preventDefault(); return; }
+    if (!resetSuccess.classList.contains('hidden')) { if (key === 'Enter' || code === 13) document.getElementById('reset-success-ok').click(); else if (key.indexOf('Arrow') === 0) document.getElementById('reset-success-ok').focus(); event.preventDefault(); return; }
     if (document.getElementById('video-shell').classList.contains('fullscreen')) resetControlsHideTimer();
     var isChannelUp = key === 'ChannelUp' || key === 'TVChannelUp' || code === 427, isChannelDown = key === 'ChannelDown' || key === 'TVChannelDown' || code === 428;
     if ((isChannelUp || isChannelDown) && document.getElementById('settings-modal').classList.contains('hidden') && document.getElementById('global-search-modal').classList.contains('hidden') && document.getElementById('parental-pin-modal').classList.contains('hidden') && !window.TeledenizioRemoteControls.isTextInput(document.activeElement)) { if (switchChannelByRemote(isChannelUp ? 1 : -1)) { event.preventDefault(); return; } }
@@ -1403,7 +1423,7 @@
   document.addEventListener('keyup', function (event) { if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') stopSeekHold(); });
   window.addEventListener('blur', stopSeekHold);
   document.addEventListener('visibilitychange', function () { if (document.hidden) { saveArchiveProgress(); manager.stop(); } });
-  try { if (window.tizen && tizen.tvinputdevice) { tizen.tvinputdevice.registerKey('ChannelUp'); tizen.tvinputdevice.registerKey('ChannelDown'); } } catch (_) {}
-  applyVisualSettings({ font:localStorage.getItem('teledenizio.font') || 'normal', timeZone:localStorage.getItem('teledenizio.timeZone') || 'auto', fullscreenClock:localStorage.getItem('teledenizio.fullscreenClock') === 'true', clockPosition:localStorage.getItem('teledenizio.clockPosition') || 'right' }); localStorage.setItem('teledenizio.layout', 'list'); applyLanguage(localStorage.getItem('teledenizio.lang') || 'en'); render(); if (!firstLaunch) restoreLastChannel(); else { try { localStorage.setItem('teledenizio.initialized', 'true'); } catch (_) {} } updateProgramClock(); updateEpgProgressUI(); setInterval(updateProgramClock, 30000); setInterval(pollEpgProgress, 500); setInterval(saveArchiveProgress, 5000); refreshOnLaunch();
+  try { if (window.tizen && tizen.tvinputdevice) ['ChannelUp','ChannelDown','MediaPlayPause','MediaPlay','MediaPause','MediaStop','MediaRewind','MediaFastForward'].forEach(function (keyName) { try { tizen.tvinputdevice.registerKey(keyName); } catch (_) {} }); } catch (_) {}
+  applyVisualSettings({ font:localStorage.getItem('teledenizio.font') || 'normal', timeZone:localStorage.getItem('teledenizio.timeZone') || 'auto', fullscreenClock:localStorage.getItem('teledenizio.fullscreenClock') === 'true', clockPosition:localStorage.getItem('teledenizio.clockPosition') || 'right' }); localStorage.setItem('teledenizio.layout', 'list'); applyLanguage(localStorage.getItem('teledenizio.lang') || 'en'); render(); if (!firstLaunch) restoreLastChannel(); else { try { localStorage.setItem('teledenizio.initialized', 'true'); } catch (_) {} } updateProgramClock(); updateEpgProgressUI(); setInterval(updateProgramClock, 30000); setInterval(pollEpgProgress, 500); setInterval(saveArchiveProgress, 5000); refreshOnLaunch(); if (resetCompleted) { document.getElementById('reset-success-modal').classList.remove('hidden'); document.getElementById('reset-success-ok').focus(); }
 })();
 

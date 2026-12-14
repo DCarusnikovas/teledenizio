@@ -341,6 +341,14 @@
       </div>
     </div>
 
+    <div id="reset-progress-modal" class="modal reset-state-modal hidden" role="status" aria-live="assertive" aria-labelledby="reset-progress-title">
+      <div class="modal-card reset-state-card"><div class="reset-spinner" aria-hidden="true"></div><h2 id="reset-progress-title" data-i18n="resetDataProgressTitle">Resetting app data…</h2><p class="modal-message" data-i18n="resetDataProgressMessage">Please wait while app data is cleared.</p></div>
+    </div>
+
+    <div id="reset-success-modal" class="modal reset-state-modal hidden" role="alertdialog" aria-labelledby="reset-success-title" aria-describedby="reset-success-message">
+      <div class="modal-card reset-state-card"><div class="eyebrow">TELEDENIZIO</div><h2 id="reset-success-title" data-i18n="resetDataSuccessTitle">Reset complete</h2><p id="reset-success-message" class="modal-message" data-i18n="resetDataSuccessMessage">All app data has been cleared.</p><div class="modal-actions"><button id="reset-success-ok" class="accent" data-i18n="resetDataSuccessOk">OK</button></div></div>
+    </div>
+
     <div id="choice-modal" class="modal hidden" role="dialog" aria-label="Выбор значения">
       <div class="modal-card choice-card">
         <div class="eyebrow" id="choice-title" data-i18n="selectValue">Выбор</div>

@@ -24,7 +24,7 @@ test('fullscreen controls auto-hide on inactivity and wake on pointer or remote 
   assert.match(controller, /controls-hidden/);
   assert.match(controller, /resetControlsHideTimer\(\)/);
   assert.match(controller, /\['pointermove','pointerdown','mousemove','touchstart'\]/);
-  assert.match(controller, /document\.addEventListener\('keydown'[\s\S]{0,200}resetControlsHideTimer\(\)/);
+  assert.match(controller, /document\.addEventListener\('keydown'[\s\S]{0,800}resetControlsHideTimer\(\)/);
   assert.match(css, /\.video-shell\.fullscreen\.controls-hidden \.video-transport/);
   assert.match(controller, /if \(isFull\) startTimelineRefresh\(\); else stopTimelineRefresh\(\)/);
 });

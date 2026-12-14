@@ -19,6 +19,8 @@ The suite uses Node's built-in test runner and has no third-party dependencies. 
 - Live-edge protection for forward seek buttons, pointer timeline selection, and remote seeking, with backward seek preserved and archive seeking unchanged.
 - Current real TV Guide entries select Live TV without requiring archive metadata; synthetic and upcoming entries retain their distinct handling.
 - Channel Up/Down remote keys switch inside the current filtered list (group, favorites, or recent) in windowed and fullscreen playback, while Rewind/Fast Forward use the selected step. Remote Stop toggles Play/Pause, and the visible Stop control is absent.
+- Samsung media-key registration covers Play/Pause, Stop and seek keys; dedicated Play and Pause keys resume/pause directly, and Play starts the selected channel when the player was stopped.
+- Full data reset shows a topmost progress indicator, clears app storage even if player shutdown throws, reloads into Favorites, then shows a translated success dialog. Later launches default to Recent.
 - Browser HLS player manifest startup, audio-track selection, bitrate reporting and teardown.
 - Legacy `timeshift` archive detection, Flussonic auto mode and manual Shift override.
 - Favorite identity keys keep HD/SD variants separate, including when a playlist repeats a `tvg-id`.

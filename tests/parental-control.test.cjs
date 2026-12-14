@@ -169,12 +169,27 @@ test('delete all data opens the global PIN popup before the second destructive c
   assert.match(html, /id="reset-all-data"/);
   const reset = controller.slice(controller.indexOf('function resetAllAppData()'), controller.indexOf('function guideCacheKey()'));
   assert.match(reset, /try \{ manager\.stop\(\); \} catch/, 'a player shutdown error must not prevent clearing app data');
+  assert.match(reset, /reset-progress-modal'\)\.classList\.remove\('hidden'\)/, 'show progress before clearing data');
+  assert.match(reset, /sessionStorage\.setItem\('teledenizio\.resetCompleted', 'true'\)/, 'carry a one-time completion notice across reload');
   assert.match(reset, /localStorage\.removeItem\(key\)/);
   assert.match(reset, /location\.reload\(\)/);
+  assert.match(controller, /if \(resetCompleted\) \{ document\.getElementById\('reset-success-modal'\)\.classList\.remove\('hidden'\)/, 'show completion confirmation on the freshly reset home screen');
+  assert.match(controller, /if \(!resetSuccess\.classList\.contains\('hidden'\)\) \{ if \(key === 'Enter' \|\| code === 13\) document\.getElementById\('reset-success-ok'\)\.click\(\)/, 'remote OK must dismiss the completion message');
+  assert.match(html, /id="reset-progress-modal"/);
+  assert.match(html, /id="reset-success-modal"/);
+  assert.match(html, /id="reset-success-ok"/);
+  const css = fs.readFileSync(path.join(root, 'tizen-app/css/app.css'), 'utf8');
+  assert.match(css, /#reset-data-modal,#reset-progress-modal,#reset-success-modal\s*\{\s*z-index:\s*1000\s*;/, 'reset dialogs must be above all other screens');
   for (const language of ['en','ru','lt','lv','ro']) {
     const locale = fs.readFileSync(path.join(root, 'tizen-app/js/i18n/' + language + '.js'), 'utf8');
     assert.match(locale, /resetDataPinPrompt:/, `${language} must translate the reset PIN popup`);
+    for (const key of ['resetDataProgressTitle','resetDataProgressMessage','resetDataSuccessTitle','resetDataSuccessMessage','resetDataSuccessOk']) assert.match(locale, new RegExp(key + ':'), `${language} must translate ${key}`);
   }
+});
+
+test('fresh reset opens Favorites while later app launches default to Recent', () => {
+  const controller = fs.readFileSync(path.join(root, 'tizen-app/js/core/app-controller.js'), 'utf8');
+  assert.match(controller, /var state = \{ group:firstLaunch \? 'favorites' : 'recent'/);
 });
 
 test('PIN modal keeps normal character input unblocked while handling navigation keys', () => {

@@ -194,6 +194,12 @@ video { width:100%; height:100%; object-fit:contain; background:#030405; }
 #choice-modal { z-index:20; }
 #parental-pin-modal { z-index:30; }
 #playlist-template-modal,#epg-template-modal { z-index:40; }
+#reset-data-modal,#reset-progress-modal,#reset-success-modal { z-index:1000; }
+.reset-state-modal { background:rgba(1,8,20,.88); }
+.reset-state-card { text-align:center; }
+.reset-state-card .modal-actions { justify-content:center; margin-top:24px; }
+.reset-spinner { width:48px; height:48px; margin:0 auto 22px; border:5px solid rgba(226,184,97,.25); border-top-color:var(--accent); border-radius:50%; animation:reset-spin .8s linear infinite; }
+@keyframes reset-spin { to { transform:rotate(360deg); } }
 .choice-list { display:flex; flex-direction:column; gap:7px; margin-top:18px; }
 .choice-item { width:100%; padding:15px 18px; border-radius:8px; background:#20283a; color:#fff; text-align:left; }
 .choice-item:focus,.choice-item.selected { outline:2px solid var(--focus); background:#343d58; }
