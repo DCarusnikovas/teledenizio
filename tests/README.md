@@ -43,7 +43,9 @@ These are local logic and package-structure tests. They do not prove playback su
 
 - Chrome autoplay-policy handling: NotAllowedError shows a translated Play prompt and does not enter the reconnect loop. Browsers may require a user gesture before starting audible media.
 - Refresh scheduling migrates old playlist startup schedules to weekly and old EPG Auto/startup schedules to daily; new playlists default weekly and new EPG sources default daily. UI coverage confirms the EPG Auto choice is removed.
-- Sharavoz templates and existing `link-pile.ch/iptv/p/` playlists default/migrate to Flussonic with six archive days; a parser revision refreshes cached channel metadata after migration.
+- Sharavoz templates and `link-pile.ch/iptv/p/` playlists select Flussonic while archive depth stays channel-specific from M3U metadata such as `timeshift="6"`; a parser revision refreshes cached channel metadata after migration.
+- Archive-depth behavior verifies playlist metadata is the default, with a manually entered global value (for example six days) overriding per-channel metadata.
+- Leaving Settings or dismissing the post-reset success notice restores focus to the selected channel or current group, avoiding an extra Back press.
 - Home/refresh behavior keeps the active playing channel and group; without active playback it selects Recent and focuses the latest saved channel when available. A guide with 1–11 programmes settles for five seconds before rendering; a guide with zero programmes renders immediately.
 - In playlist and EPG editor dialogs, Down moves focus to Save when the last editable field has no next geometric focus target.
 - Saving archive mode/duration triggers a playlist reparse; an EPG match with zero programme records clears stale guide cache immediately.

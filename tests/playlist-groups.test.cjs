@@ -76,3 +76,18 @@ test('manual archive mode overrides the playlist autodetection and retains times
   assert.equal(parsed[0].catchupDays, 6);
   assert.equal(parsed[0].catchupType, 'shift');
 });
+
+test('Flussonic mode does not invent archive depth for channels without a timeshift marker', () => {
+  const parsed = parseM3U([
+    '#EXTM3U',
+    '#EXTINF:-1 timeshift="6",Archive channel',
+    'https://stream.example/live/archive.m3u8',
+    '#EXTINF:-1,Live-only channel',
+    'https://stream.example/live/live.m3u8',
+    ''
+  ].join('\n'), 'flussonic');
+  assert.equal(parsed[0].catchupType, 'flussonic');
+  assert.equal(parsed[0].catchupDays, 6);
+  assert.equal(parsed[1].catchupType, 'flussonic');
+  assert.equal(parsed[1].catchupDays, 0);
+});

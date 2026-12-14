@@ -4,7 +4,7 @@
   function tr(key) { return root.teledenizioTranslate ? root.teledenizioTranslate(key) : key; }
   function id() { return 'playlist-' + Date.now() + '-' + Math.floor(Math.random() * 10000); }
   function readStored() {
-    try { var saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (Array.isArray(saved)) { var changed = false; saved.forEach(function (item) { if (!item.refresh || item.refresh === 'startup') { item.refresh = 'weekly'; changed = true; } if (/^https?:\/\/link-pile\.ch\/iptv\/p\//i.test(item.url || '')) { if (!item.archiveType || item.archiveType === 'auto') { item.archiveType = 'flussonic'; changed = true; } if (item.archiveType === 'flussonic' && !Number(item.archiveDays)) { item.archiveDays = 6; changed = true; } } }); if (changed) localStorage.setItem(KEY, JSON.stringify(saved)); return saved; } } catch (_) {}
+    try { var saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (Array.isArray(saved)) { var changed = false; saved.forEach(function (item) { if (!item.refresh || item.refresh === 'startup') { item.refresh = 'weekly'; changed = true; } if (/^https?:\/\/link-pile\.ch\/iptv\/p\//i.test(item.url || '')) { if (!item.archiveType || item.archiveType === 'auto') { item.archiveType = 'flussonic'; changed = true; } if (Number(item.archiveDays) === 6) { item.archiveDays = 0; changed = true; } } }); if (changed) localStorage.setItem(KEY, JSON.stringify(saved)); return saved; } } catch (_) {}
     var oldUrl = localStorage.getItem('teledenizio.playlistUrl') || '';
     if (!oldUrl) return [];
     return [{ id:'playlist-legacy', name:tr('myPlaylist'), url:oldUrl, type:'m3u', refresh:'weekly', archiveType:'auto', archiveDays:0, loadEpg:true, allEpg:true, epgUrl:localStorage.getItem('teledenizio.epgUrl') || '' }];
@@ -49,7 +49,6 @@
     document.getElementById('playlist-editor-active').checked = !activeId || activeId === item.id;
     document.getElementById('playlist-editor-refresh').value = item.refresh || 'startup';
     var archiveType = item.archiveType || 'auto', archiveDays = Number(item.archiveDays) || 0;
-    if (archiveType === 'flussonic' && !archiveDays) archiveDays = 6;
     document.getElementById('playlist-editor-archive').value = archiveType;
     document.getElementById('playlist-editor-archive-days').value = String(archiveDays);
     document.getElementById('playlist-editor-load-epg').checked = item.loadEpg !== false;
@@ -79,7 +78,6 @@
     var useAllEpg = document.getElementById('playlist-editor-all-epg').checked;
     var selectedEpgIds = Array.prototype.map.call(document.querySelectorAll('#playlist-editor-epg-sources [data-epg-source]:checked'), function (input) { return input.dataset.epgSource; }); editorSourceIds = selectedEpgIds;
     var archiveType = document.getElementById('playlist-editor-archive').value, archiveDays = Number(document.getElementById('playlist-editor-archive-days').value) || 0;
-    if (archiveType === 'flussonic' && !archiveDays) archiveDays = 6;
     var item = { id:previous.id || id(), name:name, url:url, type:document.getElementById('playlist-editor-type').value, refresh:document.getElementById('playlist-editor-refresh').value, archiveType:archiveType, archiveDays:archiveDays, loadEpg:document.getElementById('playlist-editor-load-epg').checked, allEpg:useAllEpg, epgSourceIds:selectedEpgIds, epgUrl:previous.epgUrl || '', lastUpdated:previous.lastUpdated || 0 };
     if (editorIndex < 0) { draft.push(item); editorIndex = draft.length - 1; } else draft[editorIndex] = item;
     if (document.getElementById('playlist-editor-active').checked || !activeId) activeId = item.id;

@@ -450,7 +450,7 @@
   function refreshOnLaunch() {
     var active = window.TeledenizioPlaylistSettings && window.TeledenizioPlaylistSettings.getActive();
     var url = active ? active.url : (localStorage.getItem('teledenizio.playlistUrl') || ''), policy = active ? active.refresh : (localStorage.getItem('teledenizio.refresh') || 'startup');
-    var parserNeedsRefresh = localStorage.getItem('teledenizio.playlistParserRevision') !== '5';
+    var parserNeedsRefresh = localStorage.getItem('teledenizio.playlistParserRevision') !== '6';
     if (url && (startupPending || parserNeedsRefresh || refreshDue(policy, active))) refreshPlaylist(url, false, true).catch(function () {});
     else if (active && active.loadEpg !== false && channels.length) window.TeledenizioEPG.refresh(getEpgChannels(), { playlistEpgUrl:active.epgUrl || '', loadFromPlaylist:true, assignment:active.allEpg === false ? 'selected' : 'all', selectedIds:active.epgSourceIds || [] }).then(function (result) { persistEpgChanges(result, active); window.TeledenizioEPGSettings.syncStatus(); }).catch(function (error) { logError('EPG при запуске', error); });
     else window.TeledenizioStartupScreen.hide();
@@ -506,7 +506,7 @@
     document.querySelector('.settings-nav-item').focus();
   }
 
-  function closeSettings() { setParentalSettingsUnlocked(false); hiddenGroupsDraft = null; hiddenGroupsDraftScope = ''; window.TeledenizioChannelVisibility.cancel(); window.TeledenizioParentalControl.cancel(); window.TeledenizioMediaLibrary.cancelSettings(); document.getElementById('settings-modal').classList.add('hidden'); document.getElementById('app').focus(); }
+  function closeSettings() { setParentalSettingsUnlocked(false); hiddenGroupsDraft = null; hiddenGroupsDraftScope = ''; window.TeledenizioChannelVisibility.cancel(); window.TeledenizioParentalControl.cancel(); window.TeledenizioMediaLibrary.cancelSettings(); document.getElementById('settings-modal').classList.add('hidden'); focusWorkspaceSelection(); }
   function updateBufferChoices(value) { document.querySelectorAll('.buffer-choice').forEach(function (button) { var selected = button.dataset.buffer === value; button.setAttribute('aria-checked', selected ? 'true' : 'false'); }); }
   function populateReconnectChoices() {
     var attempts = document.getElementById('settings-reconnect-attempts'), interval = document.getElementById('settings-reconnect-interval');
@@ -622,7 +622,7 @@
     refreshFavoriteScope(); migrateFavoriteKeys();
     state.group = 'all'; state.index = 0;
     localStorage.setItem('teledenizio.channels', JSON.stringify(channels));
-      localStorage.setItem('teledenizio.playlistParserRevision', '5');
+      localStorage.setItem('teledenizio.playlistParserRevision', '6');
     localStorage.setItem('teledenizio.playlistCacheAt', String(Date.now()));
     document.getElementById('playlist-modal').classList.add('hidden');
     document.getElementById('player-status').textContent = tr('playlistChannelsLoaded').replace('{count}', channels.length);
@@ -631,6 +631,11 @@
 
   function focusFirstChannel() { if (list.children.length) { state.index = Math.min(state.index, list.children.length - 1); list.children[state.index].focus(); } }
   function focusFirstGroup() { var first = document.querySelector('.group'); if (first) first.focus(); }
+  function focusWorkspaceSelection() {
+    if (state.screen === 'channels' && list && list.children.length) { state.index = Math.max(0, Math.min(state.index, list.children.length - 1)); var selected = list.querySelector('[data-index="' + state.index + '"]'); if (selected) { selected.focus(); return; } }
+    var activeGroup = document.querySelector('#group-list .group.active');
+    if (activeGroup) activeGroup.focus(); else if (document.querySelector('.group')) focusFirstGroup(); else document.getElementById('app').focus();
+  }
   function focusSettings() { document.getElementById('settings-button').focus(); }
   function toggleFullscreen() {
     var shell = document.getElementById('video-shell');
@@ -1184,7 +1189,7 @@
   });
   document.getElementById('cancel-reset-data').addEventListener('click', closeResetDialog);
   document.getElementById('confirm-reset-data').addEventListener('click', resetAllAppData);
-  document.getElementById('reset-success-ok').addEventListener('click', function () { document.getElementById('reset-success-modal').classList.add('hidden'); document.getElementById('app').focus(); });
+  document.getElementById('reset-success-ok').addEventListener('click', function () { document.getElementById('reset-success-modal').classList.add('hidden'); focusWorkspaceSelection(); });
   window.addEventListener('teledenizio:epg-progress', updateEpgProgressUI);
   document.querySelectorAll('.settings-nav-item').forEach(function (item) { item.addEventListener('click', function () {
     showSettingsPane(item.dataset.settings, false);

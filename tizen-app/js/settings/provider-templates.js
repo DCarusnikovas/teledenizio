@@ -33,7 +33,7 @@
     var keyInput = document.getElementById('playlist-template-key'), status = document.getElementById('playlist-template-status');
     var built = makePlaylistUrls(document.getElementById('playlist-template-provider').value, keyInput.value);
     if (!built) { status.textContent = tr('templateInvalidKey'); keyInput.focus(); return; }
-    var playlistStatus = root.TeledenizioPlaylistSettings.addIfMissing({ name:tr('providerSharavoz'), url:built.playlist, type:'m3u', refresh:'weekly', archiveType:'flussonic', archiveDays:6, loadEpg:true, allEpg:true });
+    var playlistStatus = root.TeledenizioPlaylistSettings.addIfMissing({ name:tr('providerSharavoz'), url:built.playlist, type:'m3u', refresh:'weekly', archiveType:'flussonic', archiveDays:0, loadEpg:true, allEpg:true });
     var mediaStatus = root.TeledenizioMediaLibrary.addSourceIfMissing(built.media);
     var playlistKey = playlistStatus === 'added' ? 'templatePlaylistAdded' : 'templatePlaylistExists';
     var mediaKey = mediaStatus === 'added' ? 'templateMediaAdded' : mediaStatus === 'duplicate' ? 'templateMediaExists' : mediaStatus === 'conflict' ? 'templateMediaConflict' : mediaStatus === 'invalid' ? 'templateInvalidKey' : 'templateMediaSaveFailed';

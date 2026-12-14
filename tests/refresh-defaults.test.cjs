@@ -40,20 +40,45 @@ test('new and previously startup-refreshed playlists use a weekly schedule', () 
   assert.match(providerTemplates, /refresh:'weekly'/);
 });
 
-test('Sharavoz template and existing link-pile playlist default to Flussonic with six archive days', () => {
-  assert.match(providerTemplates, /archiveType:'flussonic', archiveDays:6/);
+test('Sharavoz defaults to Flussonic method while archive depth stays per channel', () => {
+  assert.match(providerTemplates, /archiveType:'flussonic', archiveDays:0/);
   const values = { 'teledenizio.playlists': JSON.stringify([{ id:'shara', name:'Sharavoz', url:'https://link-pile.ch/iptv/p/example/Playlist.ott.m3u', refresh:'weekly', archiveType:'auto', archiveDays:0 }]) };
   const localStorage = { getItem(key) { return values[key] || null; }, setItem(key, value) { values[key] = String(value); }, removeItem(key) { delete values[key]; } };
   const app = loadBrowserScript(path.join(root, 'tizen-app/js/settings/playlist-settings.js'), { localStorage, document:{ getElementById() { return null; } } });
   app.TeledenizioPlaylistSettings.addIfMissing({ id:'other', url:'https://example.test/other.m3u' });
   const migrated = app.TeledenizioPlaylistSettings.getDraft()[0];
   assert.equal(migrated.archiveType, 'flussonic');
-  assert.equal(migrated.archiveDays, 6);
+  assert.equal(migrated.archiveDays, 0);
+  const legacyForcedSix = { 'teledenizio.playlists': JSON.stringify([{ id:'legacy-shara', url:'https://link-pile.ch/iptv/p/old/Playlist.ott.m3u', archiveType:'flussonic', archiveDays:6 }]) };
+  const migratedApp = loadBrowserScript(path.join(root, 'tizen-app/js/settings/playlist-settings.js'), { localStorage:{ getItem(key) { return legacyForcedSix[key] || null; }, setItem(key, value) { legacyForcedSix[key] = String(value); }, removeItem(key) { delete legacyForcedSix[key]; } }, document:{ getElementById() { return null; } } });
+  migratedApp.TeledenizioPlaylistSettings.addIfMissing({ id:'other2', url:'https://example.test/other2.m3u' });
+  assert.equal(migratedApp.TeledenizioPlaylistSettings.getDraft()[0].archiveDays, 0);
 });
 
-test('archive parser revision triggers one channel refresh after the Sharavoz defaults migrate', () => {
-  assert.match(controller, /playlistParserRevision'\) !== '5'/);
-  assert.match(controller, /setItem\('teledenizio\.playlistParserRevision', '5'\)/);
+test('archive parser revision triggers one channel refresh after per-channel archive metadata changes', () => {
+  assert.match(controller, /playlistParserRevision'\) !== '6'/);
+  assert.match(controller, /setItem\('teledenizio\.playlistParserRevision', '6'\)/);
+  const playlistSettings = fs.readFileSync(path.join(root, 'tizen-app/js/settings/playlist-settings.js'), 'utf8');
+  assert.doesNotMatch(playlistSettings, /archiveType === 'flussonic' && !archiveDays\) archiveDays = 6/);
+});
+
+test('archive depth follows playlist metadata by default and a manually entered six-day value overrides it', () => {
+  const start = controller.indexOf('  function archiveDaysFor(channel) {');
+  const end = controller.indexOf('\n  function programmesFor(channel) {', start);
+  assert.ok(start >= 0 && end > start);
+  const getDays = new Function('window', controller.slice(start, end) + '\nreturn archiveDaysFor;');
+  let active = { archiveDays:0 };
+  const daysFor = getDays({ TeledenizioPlaylistSettings:{ getActive(){ return active; } } });
+  assert.equal(daysFor({ catchupDays:6 }), 6);
+  assert.equal(daysFor({ catchupDays:0 }), 0);
+  active = { archiveDays:6 };
+  assert.equal(daysFor({ catchupDays:0 }), 6);
+});
+
+test('closing settings restores focus to the selected channel or the active group', () => {
+  assert.match(controller, /function closeSettings\(\)[\s\S]*?focusWorkspaceSelection\(\)/);
+  assert.match(controller, /function focusWorkspaceSelection\(\)[\s\S]*?state\.screen === 'channels'[\s\S]*?selected\.focus\(\)[\s\S]*?\.group\.active[\s\S]*?activeGroup\.focus\(\)/);
+  assert.match(controller, /reset-success-ok'\)\.addEventListener\('click',[\s\S]*?focusWorkspaceSelection\(\)/);
 });
 
 test('channel and EPG refresh keep active playback, otherwise select the recent group and last recent item', () => {

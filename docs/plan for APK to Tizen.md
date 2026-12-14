@@ -858,7 +858,7 @@ HTML для проверки на этом ПК: `tizen-app/index.html`, рек�
 
 - Auto EPG matching keeps unique `tvg-id` as the strongest key. When HD/SD or standard channel variants share the same playlist ID, it tries exact and normalized channel names first so each can match its own XMLTV entry; the shared ID remains a fallback.
 - Added a regression case for “Первый канал HD” and “Первый канал” sharing an ID while having separate XMLTV records.
-- The TV screenshot showed archive depth was unset, not an EPG match failure. Sharavoz template/default migration now selects Flussonic and six days for `link-pile.ch/iptv/p/` playlists. Choosing Flussonic with no depth also fills six days, and parser revision 5 refreshes cached channels once.
+- The TV screenshot showed archive depth was unset, not an EPG match failure. Correction in 0.7.14: Sharavoz selects Flussonic as the playback method, while each channel's archive depth comes from its own M3U metadata such as `timeshift="6"`; no playlist-wide six-day archive is imposed. See [0.7.14 notes](OPEN_ITEMS_0.7.14.md).
 - Validate the result against the user playlist and EPG on Samsung TV; local matching tests cannot confirm the provider's actual identifiers.
 
 ## Future platform roadmap: Android TV / Mi Box
@@ -867,3 +867,7 @@ Android TV and Mi Box APK support is a later platform phase, after the Media Sta
 # Update 0.7.13 — EPG matching runtime fix
 
 The Samsung log showed that Sharavoz EPG downloaded successfully, then channel matching failed with `ReferenceError: sharedTvgIds is not defined`. Moved the duplicate-ID context into the enclosing refresh scope and added a full-refresh regression test. `npm test`: 126 passed. Samsung TV confirmation remains pending. Details: [0.7.13 notes](OPEN_ITEMS_0.7.13.md).
+
+# Update 0.7.14 — playlist archive flags and focus return
+
+Sharavoz continues to use Flussonic for catch-up URL generation. The app now uses each channel's playlist archive metadata to decide archive depth and show the clock icon; EPG data does not determine archive availability. A manually configured global archive duration still overrides playlist values. Removed the earlier forced six-day default and migrated cached channel metadata. Closing Settings restores focus to the selected channel/group; dismissing reset success focuses the clean start group. `npm test`: 129 passed. Details: [0.7.14 notes](OPEN_ITEMS_0.7.14.md).
