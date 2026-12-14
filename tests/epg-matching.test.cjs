@@ -41,6 +41,30 @@ test('auto mode uses channel names before a shared tvg-id so standard and HD var
   assert.equal(standard.method, 'exact-name');
 });
 
+test('full EPG refresh computes shared-ID context before batched matching runs', async () => {
+  const now = Date.now();
+  const feed = {
+    sourceId:'test-source', sourceName:'Test EPG', timeOffset:0,
+    namesById:{ 'xml-hd':['Первый канал HD'], 'xml-standard':['Первый канал'] },
+    programsById:{
+      'xml-hd':[{ start:now - 1000, stop:now + 600000, title:'HD programme', description:'' }],
+      'xml-standard':[{ start:now - 1000, stop:now + 600000, title:'Standard programme', description:'' }]
+    }
+  };
+  const app = loadBrowserScript(path.join(root, 'tizen-app/js/epg/epg-manager.js'), {
+    TeledenizioXMLTV:{ load() { return Promise.resolve(feed); } }
+  });
+  app.TeledenizioEPG.writeSources([{ id:'test-source', name:'Test EPG', url:'https://example.test/guide.xml', enabled:true, updateFrequency:'daily', lastUpdated:0 }]);
+  const channels = [
+    { name:'Первый канал HD', tvgId:'shared-id', program:'' },
+    { name:'Первый канал', tvgId:'shared-id', program:'' }
+  ];
+  const result = await app.TeledenizioEPG.refresh(channels, { loadFromPlaylist:false });
+  assert.equal(result.matched, 2);
+  assert.equal(channels[0].epgChannelId, 'xml-hd');
+  assert.equal(channels[1].epgChannelId, 'xml-standard');
+});
+
 test('normalization ignores punctuation but preserves country and quality tokens', () => {
   const result = match({ name:'LRT televizija—HD [LT]' }, [feed], 'normalized-name');
   assert.equal(result.id, '19159');

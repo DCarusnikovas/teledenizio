@@ -50,3 +50,4 @@ These are local logic and package-structure tests. They do not prove playback su
 - Vertical remote navigation in settings follows form order, including checkbox inputs; horizontal navigation retains directional movement.
 
 - TV Guide live-selection regression: choosing the currently airing programme tunes/restarts the channel even when that channel is already selected; if archive playback is active, it returns to live instead.
+- Full EPG refresh computes the duplicate-`tvg-id` map in the refresh scope before asynchronous downloads finish and batched channel matching begins.

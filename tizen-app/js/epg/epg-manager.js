@@ -156,6 +156,9 @@
   function refresh(channels, options) {
     options = options || {};
     if (!channels || !channels.length) return Promise.resolve({ matched:0, available:0, feeds:0, message:tr('epgNoVisibleChannels') });
+    var idCounts = Object.create(null), sharedTvgIds = Object.create(null);
+    channels.forEach(function (channel) { var id = exact(channel.tvgId); if (id) idCounts[id] = (idCounts[id] || 0) + 1; });
+    Object.keys(idCounts).forEach(function (id) { if (idCounts[id] > 1) sharedTvgIds[id] = true; });
     var all = readSources(), enabled = all.filter(function (source) { return source.enabled !== false && source.url; });
     if (options.loadFromPlaylist !== false && options.playlistEpgUrl) {
       var playlistSource = enabled.find(function (source) { return source.url === options.playlistEpgUrl; });
@@ -168,9 +171,7 @@
     publishProgress({ active:true, percent:0, loaded:0, total:0, sourceIndex:0, sourceCount:selected.length, sourceName:selected[0].name || '', phase:'download' });
     return selected.reduce(function (promise, source, index) {
       return promise.then(function (feeds) {
-      var matchMode = localStorage.getItem('teledenizio.epgMatchMode') || 'auto', channelMatcher = createChannelMatcher(channels, matchMode), idCounts = Object.create(null), sharedTvgIds = Object.create(null);
-      channels.forEach(function (channel) { var id = exact(channel.tvgId); if (id) idCounts[id] = (idCounts[id] || 0) + 1; });
-      Object.keys(idCounts).forEach(function (id) { if (idCounts[id] > 1) sharedTvgIds[id] = true; });
+      var matchMode = localStorage.getItem('teledenizio.epgMatchMode') || 'auto', channelMatcher = createChannelMatcher(channels, matchMode);
       return root.TeledenizioXMLTV.load(source.url, source, index, selected.length, function (update) { publishProgress(Object.assign({ active:true }, update)); }, { channelMatcher:channelMatcher }).then(function (feed) {
             var manualOffset = calculateTimeOffset(source);
             feed.sourceId = source.id; feed.sourceName = source.name; feed.timeOffset = manualOffset; feed.dstOffset = 0; source.lastUpdated = Date.now(); source.lastSizeBytes = Number(feed.xmlSizeBytes) || 0; source.xmltvChannelCount = Number(feed.xmltvChannelCount) || 0; source.xmltvProgrammeRecords = Number(feed.xmltvProgrammeRecords) || 0; source.storedProgrammeCount = Number(feed.storedProgrammeCount) || 0; source.programmeLimitDropped = Number(feed.programmeLimitDropped) || 0; source.irrelevantProgrammeCount = Number(feed.irrelevantProgrammeCount) || 0; source.outsideWindowProgrammeCount = Number(feed.outsideWindowProgrammeCount) || 0; source.invalidProgrammeCount = Number(feed.invalidProgrammeCount) || 0; source.lastError = ''; feeds.push(feed);

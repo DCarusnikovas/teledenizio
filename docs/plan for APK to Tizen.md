@@ -864,3 +864,6 @@ HTML для проверки на этом ПК: `tizen-app/index.html`, рек�
 ## Future platform roadmap: Android TV / Mi Box
 
 Android TV and Mi Box APK support is a later platform phase, after the Media Station X flow and the current Tizen experience have been validated. First assess a thin Android TV shell around the shared IPTV UI and logic, with Android TV remote navigation and a native playback adapter such as Media3/ExoPlayer. Keep Tizen AVPlay and its current build intact. Before targeting phones, separately plan and verify a responsive touch layout; the TV layout should not be assumed to work well on a handset. No Android APK or phone layout is part of the current release.
+# Update 0.7.13 — EPG matching runtime fix
+
+The Samsung log showed that Sharavoz EPG downloaded successfully, then channel matching failed with `ReferenceError: sharedTvgIds is not defined`. Moved the duplicate-ID context into the enclosing refresh scope and added a full-refresh regression test. `npm test`: 126 passed. Samsung TV confirmation remains pending. Details: [0.7.13 notes](OPEN_ITEMS_0.7.13.md).
