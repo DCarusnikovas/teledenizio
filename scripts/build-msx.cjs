@@ -18,6 +18,12 @@ for (const name of ['index.html', 'icon.png', 'assets', 'css', 'js']) {
   if (fs.existsSync(from)) fs.cpSync(from, path.join(output, name), { recursive:true });
 }
 
+const indexPath = path.join(output, 'index.html');
+const sourceIndex = fs.readFileSync(indexPath, 'utf8');
+if (!sourceIndex.includes('<span id="diagnostics-app-version">')) throw new Error('Could not find the diagnostics app version marker.');
+const versionedIndex = sourceIndex.replace(/(<span id="diagnostics-app-version">)[^<]*/, (_, prefix) => `${prefix}· v${packageInfo.version}`);
+fs.writeFileSync(indexPath, versionedIndex, 'utf8');
+
 const msxDir = path.join(output, 'msx');
 fs.mkdirSync(msxDir, { recursive:true });
 const start = {
@@ -26,7 +32,6 @@ const start = {
   parameter: `content:${baseUrl}/msx/launch.json`
 };
 if (epgRelayUrl) {
-  const indexPath = path.join(output, 'index.html');
   const indexHtml = fs.readFileSync(indexPath, 'utf8');
   const marker = '</head>';
   if (!indexHtml.includes(marker)) throw new Error('Could not inject the MSX runtime configuration.');

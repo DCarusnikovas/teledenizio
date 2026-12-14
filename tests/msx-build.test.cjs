@@ -20,6 +20,8 @@ test('MSX build emits a valid Start Object and a Content Root that launches the 
   assert.equal(start.parameter, 'content:https://demo.invalid/msx/launch.json');
   assert.equal(launch.type, 'list');
   assert.equal(launch.action, 'link:https://demo.invalid/?msx=1');
+  const packageInfo = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  assert.match(fs.readFileSync(path.join(output, 'index.html'), 'utf8'), new RegExp(`<span id="diagnostics-app-version">· v${packageInfo.version}</span>`));
   const headers = fs.readFileSync(path.join(output, '_headers'), 'utf8');
   assert.match(headers, /Access-Control-Allow-Origin: \*/);
   assert.match(headers, /Cache-Control: no-store/);
