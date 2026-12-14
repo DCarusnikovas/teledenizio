@@ -101,6 +101,37 @@ test('AVPlay applies selected adaptive HLS starting bitrate before preparing', a
   assert.ok(calls.findIndex(call => call[0] === 'property') < calls.findIndex(call => call[0] === 'prepare'));
 });
 
+test('AVPlay changes its display rectangle only after preparation and while active', async () => {
+  const calls = [];
+  let state = 'IDLE';
+  const avplay = {
+    getState(){ return state; },
+    open(){ state = 'IDLE'; },
+    setDisplayRect(...args){ calls.push({ state, args }); },
+    setBufferingParam(){},
+    prepareAsync(success){ state = 'READY'; success(); },
+    play(){ state = 'PLAYING'; },
+    stop(){ state = 'IDLE'; }, close(){ state = 'NONE'; }
+  };
+  const surface = { parentElement:{ getBoundingClientRect(){ return { left:0, top:0, width:960, height:540 }; } } };
+  const { window } = makePlayer();
+  window.webapis = { avplay };
+  const manager = new window.PlayerManager({}, surface);
+  manager.mode = 'AVPlay';
+
+  manager.updateDisplayRect();
+  assert.equal(calls.length, 0, 'idle AVPlay must not receive setDisplayRect');
+
+  await manager.play('https://stream.invalid/live.m3u8');
+  assert.equal(calls.length, 1, 'rectangle is set after AVPlay enters READY');
+  assert.equal(calls[0].state, 'READY');
+  manager.updateDisplayRect();
+  assert.equal(calls.length, 2, 'active AVPlay can update its rectangle');
+  manager.stop();
+  manager.updateDisplayRect();
+  assert.equal(calls.length, 2, 'stopped AVPlay must not receive setDisplayRect');
+});
+
 test('AVPlay reports adaptive stream bitrates and current bandwidth when available', () => {
   const { window } = makePlayer();
   window.webapis = { avplay:{ getStreamingProperty(name){ return name === 'AVAILABLE_BITRATE' ? '400000|800000,1200000' : '760000'; } } };

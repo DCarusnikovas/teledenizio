@@ -167,7 +167,10 @@ test('delete all data opens the global PIN popup before the second destructive c
   assert.doesNotMatch(handler, /isAuthorized/, 'reset must ask for the PIN every time, regardless of earlier authorization');
   assert.ok(handler.indexOf('requestPin') < handler.indexOf("getElementById('reset-data-modal').classList.remove('hidden')"));
   assert.match(html, /id="reset-all-data"/);
-  assert.match(controller, /function resetAllAppData\(\)/);
+  const reset = controller.slice(controller.indexOf('function resetAllAppData()'), controller.indexOf('function guideCacheKey()'));
+  assert.match(reset, /try \{ manager\.stop\(\); \} catch/, 'a player shutdown error must not prevent clearing app data');
+  assert.match(reset, /localStorage\.removeItem\(key\)/);
+  assert.match(reset, /location\.reload\(\)/);
   for (const language of ['en','ru','lt','lv','ro']) {
     const locale = fs.readFileSync(path.join(root, 'tizen-app/js/i18n/' + language + '.js'), 'utf8');
     assert.match(locale, /resetDataPinPrompt:/, `${language} must translate the reset PIN popup`);

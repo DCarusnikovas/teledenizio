@@ -659,7 +659,7 @@
   function confirmExit() { manager.stop(); try { if (window.tizen && tizen.application) tizen.application.getCurrentApplication().exit(); else window.close(); } catch (_) { document.getElementById('player-status').textContent = tr('playerStopped'); hideExitDialog(); } }
   function closeResetDialog() { document.getElementById('reset-data-modal').classList.add('hidden'); }
   function resetAllAppData() {
-    manager.stop();
+    try { manager.stop(); } catch (stopError) { try { logError('Остановка плеера перед сбросом', stopError); } catch (_) {} }
     try {
       var keys = [];
       for (var i = 0; i < localStorage.length; i++) { var key = localStorage.key(i); if (key && key.indexOf('teledenizio.') === 0) keys.push(key); }

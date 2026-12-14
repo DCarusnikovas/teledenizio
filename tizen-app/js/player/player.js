@@ -181,8 +181,7 @@
         this.avplay.setBufferingParam('PLAYER_BUFFER_FOR_PLAY', 'PLAYER_BUFFER_SIZE_IN_SECOND', bufferSeconds);
         this.avplay.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', bufferSeconds);
       } catch (bufferError) { reportPlayerError('AVPlay · сетевой буфер', bufferError); }
-      this.updateDisplayRect();
-      this.avplay.prepareAsync(function () { global.webapis.avplay.play(); document.getElementById('player-status').textContent = 'AVPlay'; try { global.dispatchEvent(new CustomEvent('teledenizio:player-playing')); } catch (_) {} notifyTrackChange(); }, function (e) { reportPlayerError('Tizen AVPlay', e || playerText('playerAvplayOpenFailed')); document.getElementById('player-status').textContent = playerText('playerAvplayOpenFailed'); if (this.onFailure) this.onFailure(e instanceof Error ? e : new Error(String(e || 'AVPlay prepare failed'))); }.bind(this));
+      this.avplay.prepareAsync(function () { this.updateDisplayRect(); this.avplay.play(); document.getElementById('player-status').textContent = 'AVPlay'; try { global.dispatchEvent(new CustomEvent('teledenizio:player-playing')); } catch (_) {} notifyTrackChange(); }.bind(this), function (e) { reportPlayerError('Tizen AVPlay', e || playerText('playerAvplayOpenFailed')); document.getElementById('player-status').textContent = playerText('playerAvplayOpenFailed'); if (this.onFailure) this.onFailure(e instanceof Error ? e : new Error(String(e || 'AVPlay prepare failed'))); }.bind(this));
       return Promise.resolve();
     } catch (e) { return Promise.reject(e); }
   };
@@ -201,7 +200,10 @@
     try { global.dispatchEvent(new CustomEvent('teledenizio:tracks-changed')); } catch (_) {}
   }
   AvplayPlayer.prototype.updateDisplayRect = function () {
-    if (!this.avplay) return;
+    if (!this.avplay || typeof this.avplay.getState !== 'function') return;
+    var state = '';
+    try { state = this.avplay.getState(); } catch (_) { return; }
+    if (state !== 'READY' && state !== 'PLAYING' && state !== 'PAUSED') return;
     var target = this.surface && this.surface.parentElement, rect = target && target.getBoundingClientRect();
     if (!rect || rect.width <= 0 || rect.height <= 0) return;
     var scaleX = 1920 / Math.max(1, global.innerWidth), scaleY = 1080 / Math.max(1, global.innerHeight);
