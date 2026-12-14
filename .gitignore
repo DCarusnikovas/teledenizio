@@ -4,6 +4,11 @@
 !/.gitignore
 !/README.md
 !/package.json
+!/scripts/
+!/scripts/*.cjs
+!/.github/
+!/.github/workflows/
+!/.github/workflows/*.yml
 !/tizen-app/
 !/tests/
 !/docs/
@@ -14,6 +19,7 @@
 
 # Exclude local data, generated packages, logs, credentials and dependency caches.
 **/node_modules/
+**/build/
 **/.env
 **/.env.*
 **/*.log

@@ -51,3 +51,28 @@ Samsung reference: [AVPlay state limitations and player lifecycle](https://devel
 ## Verification status
 
 This review is based on source inspection. The AVPlay lifecycle cleanup was refined for release 0.5.1, but no test suite or real-TV long-session stress run was performed for this release. Target-TV verification remains necessary.
+# Long live-stream sessions and buffering (0.6.13)
+
+## What the app currently buffers
+
+- Samsung AVPlay is configured with a bounded buffer in seconds. The selected presets map to 4, 6, 10, 15, 20, or 30 seconds; the default is 10 seconds. It does not intentionally retain the full viewing session.
+- The HLS.js browser player now explicitly caps its forward buffer at 30 seconds, back buffer at 30 seconds, and maximum forward buffer at 60 seconds.
+- Plain HTML5 playback delegates buffering to the browser media engine. The app does not download and retain an eight-hour recording; the exact rolling buffer and decoder memory are controlled by the browser/platform.
+- Approximate compressed media held by a seconds-based buffer is `bitrate (Mbit/s) × seconds ÷ 8`. For example, 25 Mbit/s for 30 seconds is about 94 MB of media data, before decoder/surface and implementation overhead. Resolution alone does not determine the memory use; bitrate and platform decoder behavior matter.
+
+These bounds reduce unbounded growth from retaining playback history, but cannot guarantee that a TV/browser/codec has no long-session leak. Run an 8–12 hour session on the target Samsung TV and check whether playback stays stable.
+
+## Reconnect behavior
+
+- Playback settings now include retry count (default 5, allowed 1–100) and retry delay (default 5 seconds, allowed 1–60 seconds).
+- After a player reports a load/connection failure, the top status shows the retry counter. When the retry limit is exhausted, playback stops retrying and the local diagnostics journal records the failure.
+- A successful playback start resets the retry counter. Changing channels, stopping playback, or hiding the app cancels a pending retry.
+- The active stream URL is held only in player memory for retries; it is not saved by this feature.
+- Retry policy is shared by HTML5, HLS.js, and Samsung AVPlay. Provider failures, unsupported codecs, DRM, or autoplay restrictions may remain unrecoverable; retries cannot make unsupported streams playable.
+
+## Verification still needed on TV
+
+- Observe memory and stability during 8-hour and 12-hour HD/4K sessions, including after several channel changes.
+- Cause a temporary network outage and verify the configured retry count/interval, visible reconnect status, recovery, and final stop.
+- Confirm whether AVPlay reports every relevant disconnect through `prepareAsync` failure on QE65S90CATXXU. Device-specific playback callbacks need physical-TV validation.
+

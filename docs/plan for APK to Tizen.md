@@ -713,3 +713,139 @@ HTML для проверки на этом ПК: `tizen-app/index.html`, рек�
 ## Версия 0.6.12 — отдельная метка прямого эфира
 
 Список каналов сохраняет часы у каналов с архивом; текущий проигрываемый канал выделяется рамкой/фоном без подписи Now Playing. В TV Guide у передачи, которая идёт сейчас, показывается золотая рамка `LIVE` (это слово одинаково во всех языках) вместо архивных часов. Прошедшие передачи сохраняют значок часов, а синтетические временные слоты не помечаются как LIVE. Ветка 0.6.11 про Recent и сохранение позиции архива включена в ту же рабочую версию. Проверить отображение на Chromium и телевизоре.
+
+## Отложенная задача: частная резервная копия в GitHub
+
+- Позже создать приватный репозиторий `teledenizio` в аккаунте пользователя и отправить туда исходный код приложения, тесты и Markdown-документацию.
+- Не добавлять плейлисты, XMLTV, журналы, APK, сборки, локальные данные браузера и токены/пароли. Перед отправкой повторно проверить состав коммита и `.gitignore`.
+- Удалённый репозиторий и отправка изменений отложены по просьбе пользователя. До возобновления продолжать обычную работу в локальной папке; локальный снимок версии 0.6.12 уже создан.
+# Update 0.6.13 — long playback and reconnects
+
+- Live streams use rolling, bounded buffers: AVPlay uses a 4–30 second preset (10 seconds by default); HLS.js is configured with 30 seconds forward/back and a 60-second maximum forward buffer; native HTML5 buffering is controlled by the browser.
+- The app does not accumulate the full 8–12 hour live session as video history. Actual total memory still includes the decoder, video surface, and platform implementation, so long-run stability needs a TV test.
+- Playback settings expose reconnect attempts (default 5, range 1–100) and retry interval (default 5 seconds, range 1–60 seconds). The player status shows retry progress; retries stop at the limit. A new channel, Stop, or app hide cancels pending retry.
+- Local unit suite: 62 passing. Samsung TV validation remains necessary for long-session memory and AVPlay error callbacks.
+- Detailed notes: [Long session and memory review](MEMORY_AND_LONG_SESSION_REVIEW.md), [0.6.13 open items](OPEN_ITEMS_0.6.13.md).
+
+# Update 0.6.14 — guide focus polish
+
+- Selecting a channel scrolls the TV Guide to the current programme and places remote focus there. When browsing channels, guide preview follows each channel and keeps the current/next item visible.
+- Archive playback reselects its programme in the guide and preserves the archive stream when that same channel is selected again.
+- The current guide programme uses a gold broadcast icon with accessible label `LIVE` instead of translated text. Archive clocks align at the far right of the guide row.
+- Local unit tests and Samsung remote-control verification should be run before considering this behavior complete.
+- Details: [0.6.14 open items](OPEN_ITEMS_0.6.14.md).
+
+# Update 0.6.15 — parental controls
+
+- Dedicated PIN-protected settings for group/category and channel locks.
+- Default automatic matches are whole-word `XXX` and `Adult` in group/category or channel names. `Adult Swim` is allow-listed. Manual overrides are per playlist. The provider-specific `censored` attribute remains deferred.
+- PIN defaults to `0000` without displaying that value; fixed admin PIN `1982` remains accepted. Changing the personal PIN requires two matching visible four-digit entries.
+- Successful authorization lasts 8 hours by default, configurable to 10m, 30m, 1h, 4h, 8h or 24h. It is not persisted, so app restart clears access.
+- Protected group entry, channel selection, TV Guide playback, search/favorites/recents selection and startup restoration use the same gate before player dispatch.
+- All visible strings are translated in RU/EN/LT/LV. `npm test`: 68 passed; Samsung remote and playback verification remains outstanding.
+- Implementation notes and test scenarios: [0.6.15 open items](OPEN_ITEMS_0.6.15.md), [parental detection research](PARENTAL_CONTROL_DETECTION_RESEARCH.md).
+
+# Update 0.6.18 — inline parental settings PIN
+
+- The parental-control settings page asks for PIN in the right pane; the modal remains for protected playback prompts.
+- Leaving the page or closing Settings relocks its editor, even while timed playback authorization remains active.
+- Auto-save is recorded as a later design direction: independent settings should save on change; playlist modifications should retain an explicit save/load confirmation.
+- Details and scenarios: [0.6.18 notes](OPEN_ITEMS_0.6.18.md).
+
+# Update 0.6.19 — collapsed parental channel lists
+
+- Parent-control groups start collapsed regardless of whether a group is locked. Searching does not expand groups; the user explicitly opens a group to view channel-level lock states.
+- Details and regression scenario: [0.6.19 notes](OPEN_ITEMS_0.6.19.md).
+
+
+# Update 0.6.20 — VPortal media library prototype
+
+- Media Library settings save the `portal::[key:…]https://…` link locally and verify it using a VPortal JSON POST request. The key stays in the request body and is excluded from error messages and logs.
+- The top-bar media icon appears only after a catalog response passes validation. Settings show connection status only; opening the icon browses the catalog.
+- Categories and pages are requested on demand; selecting a stream resolves its URL and hands it to the shared player.
+- Local tests use mocked responses. `npm test`: 76 passed. No authenticated request was made to the user's portal; Samsung TV endpoint compatibility and playback need device verification.
+- Details and TV test checklist: [0.6.20 open items](OPEN_ITEMS_0.6.20.md), [Sharavoz Media Library analysis](SHARAVOZ_MEDIA_LIBRARY_ANALYSIS.md).
+
+# Update 0.6.21 — media-library request diagnostics
+
+- The browser showed a generic connection failure with no useful local log. Safe diagnostics now record HTTP status and response shape/numeric code, or distinguish network failure from timeout. URL, access key, response body and catalog details remain excluded.
+- Direct diagnostic POST to the supplied portal endpoint returned HTTP 200 with a JSON number `422`, not the expected catalog object. The meaning is unknown; this does not prove whether the key is rejected or the endpoint expects a different request schema.
+- `npm test`: 79 passed, covering response-code diagnostics, network failure, timeout and redaction.
+- Reload the page to use the new diagnostics and check the newest Media Library event. Details: [0.6.21 notes](OPEN_ITEMS_0.6.21.md).
+
+# Media Library finding — OTT Navigator URLs (2026-12-14)
+
+- The user's Navigator screenshot shows two full user-provided library URLs: a tokenized movie M3U-style URL and `app.media24.cc/xml/{OTT_ID}/c.xml`. Both are distinct from the `portal::…/vportal` source currently implemented in Teledenizio.
+- Sharavoz's Navigator instructions use the app's user-provided JSON/M3U/OTV/XML media-library sources and require reloading after adding the URL. The Media24 XML URL is a VOD-library source, not XMLTV EPG. [Sharavoz Navigator guide](https://sharavoz.tv/faq?article=64), [OTT Navigator media-library docs](https://faq.ott-nav.com/features/media-library).
+- Direction agreed with user: let the user provide the complete URL and auto-detect a supported source format; keep VPortal as an additional adapter. Before implementing Media24 parsing, obtain/inspect a sanitized source sample because the exact XML schema and playback rules are not publicly documented. Keep IDs/tokens out of code, logs, screenshots and docs.
+- Current 0.6.21 implementation supports only the VPortal wrapper and JSON POST protocol. Direct XML and movie-M3U library adapters are not implemented. See [Sharavoz analysis](SHARAVOZ_MEDIA_LIBRARY_ANALYSIS.md).
+
+# Update 0.6.22 — full media-library URLs
+
+- The user authorized inspection of their Media24 XML URL and asked that the credential not be shared. Only requests to the supplied Media24 endpoint and its same-host category links were made. No stream/poster URLs were requested, and no secret or catalog contents were written to the project.
+- The XML index uses `<items><channel>` records. It has category metadata (`title`, `description`, `logo_30x30`), nested `playlist_url`, optional `adult`, and at the leaf level `stream_url`. A sampled branch had 8 top-level folders, 28 subfolders, and 416 stream records.
+- Settings now accept full HTTP(S) URLs and detect this XML shape or grouped M3U responses; legacy VPortal is preserved. Category links are loaded on demand, selected streams use the existing player, and adult records invoke the parental PIN gate.
+- Added RU/EN/LT/LV labels, synthetic parser/navigation/privacy tests, and `docs/OPEN_ITEMS_0.6.22.md`. `npm test`: 83 passing. Browser CORS, actual media playback and Samsung TV behavior remain unverified.
+- Built unsigned `build/teledenizio-0.6.22-local.wgt` and verified its widget metadata and 39-entry archive structure.
+- The second tokenized movie M3U source from the Navigator screenshot has not been inspected or implemented.
+
+# Update 0.6.23 — three-pane VOD, media lists and fullscreen Escape
+
+- Embedded Media Library in the shared workspace: folders on the left, selected folder contents in the middle, video and item details on the right. Focus updates available poster/image, description, year, genre, rating and duration without starting playback.
+- The root source is requested on each Media Library entry; linked categories are requested only as opened. VOD playback remains in the same layout and is marked as `vod` content.
+- Added device-local VOD Favorites (up to 100) and Recently watched (10 by default, configurable from 1 to 100). Request-backed entries that fail to resolve offer Yes/No removal from the saved list. These lists do not sync between the browser and TV.
+- Added `fullscreenchange` handling so browser Escape clears the app fullscreen state and restores the normal player dimensions.
+- Incremented package and Tizen widget versions to 0.6.23. Tests and local WGT build details: [0.6.23 notes](OPEN_ITEMS_0.6.23.md).
+- `npm test`: 85 passed. Built unsigned `build/teledenizio-0.6.23-local.wgt` (39 entries, 1,217,720 bytes). Local-browser and Samsung TV behavior remain for the user to verify.
+- Media-library search remains open: a current-folder filter is simple; a whole-library search needs a provider-side search command or an explicit recursive local indexing strategy.
+
+# Update 0.7.0 — Media Library navigation, metadata and player controls
+
+- Promoted the media feature set to 0.7.0. Favorites and Recently watched now retain the prior catalog view; Up/Escape returns there while the TV icon or second Media Library click returns to Live TV. The category pane stays visible while viewing saved lists.
+- The media-library key listener now yields playback keys to the shared controller. Double-click toggles fullscreen, fullscreen Escape restores the windowed player, and the fullscreen transport includes Stop and Play/Pause. Alternate audio selection is exposed in VOD details when the player reports tracks.
+- HTML descriptions from the provider are parsed into safe text; poster images and basic metadata are extracted without injecting provider HTML into the app. Added four-language labels, local tests and [0.7.0 notes](OPEN_ITEMS_0.7.0.md).
+- Current player capability: audio-track switching is wired when exposed by HTML5/HLS.js/AVPlay; runtime quality selection and subtitle selection are not wired into the UI. See [player adapter notes](../tizen-app/js/player/README.md).
+- `npm test`: 87 passed. Built unsigned `build/teledenizio-0.7.0-local.wgt` (39 entries, 1,219,725 bytes; metadata 0.7.0).
+
+# Update 0.7.1 — fullscreen seek controls and media-library panes
+
+- Fullscreen transport controls and the timeline now hide after 5 seconds without input by default. Playback settings offer 5, 10, 15, 20 or 30 seconds; pointer and remote-key activity restarts the timer.
+- The fullscreen timeline supports mouse click/drag scrubbing and remote focus. Left/Right moves by the configured seek interval; the existing live-TV DVR permission still gates live seeking. Timeline progress continues updating while fullscreen controls are visible.
+- Reserved a minimum-width third media-library pane so a focused film can show its poster and details. Top-level categories remain beside Favorites and Recent while browsing; Left/Right moves between panes, Up/Down remains available, active category stays highlighted, and Up returns to the parent folder.
+- Added RU/EN/LT/LV labels, regression tests and [0.7.1 notes](OPEN_ITEMS_0.7.1.md).
+- Verification: `npm test`: 91 passing. Built unsigned `build/teledenizio-0.7.1-local.wgt` (1,224,013 bytes; 40 ZIP entries including the manifest; widget metadata 0.7.1). Local browser playback and Samsung TV behavior remain to be verified.
+
+# Update 0.7.2 — fullscreen timeline refresh
+
+- Start timeline updates immediately when fullscreen opens, then refresh once per second so the time readout is populated before the first seek. Stop the timer on fullscreen exit.
+- Streams with no finite duration and no DVR window now show `LIVE · HH:MM` rather than `--:-- / --:--`; the seek track is marked unavailable. HTML5 infinite duration is normalized to an empty seek range when no DVR window exists.
+- `npm test`: 92 passing. Built unsigned `build/teledenizio-0.7.2-local.wgt` (1,224,199 bytes; 40 ZIP entries; widget metadata 0.7.2); see [0.7.2 notes](OPEN_ITEMS_0.7.2.md).
+
+# Update 0.7.3 — live controls and TV Guide behavior
+
+- TV mode button remains visible at all times. When the Media Library catalog is ready, the two mode buttons show which workspace is active; the selected mode receives a gold highlight. TV is always available when the catalog is missing or fails validation.
+- Added Romanian (`ro`, shown as `Română`) as the interface language and `ro-RO` date/time formatting.
+- Current real TV Guide entries now tune the channel's live stream directly, including when that channel has no archive URL. Past programmes continue through the catch-up path; future and synthetic entries keep their existing behavior.
+- Live seeking is bounded to three seconds behind the player's current seekable edge. Both remote/button seeks and pointer timeline seeks use the bound; backward seeking and archive/VOD seeking retain their prior range behavior. The guard refuses forward seek if no usable live range is available.
+- Channel Up/Down remote keys (Tizen key codes 427/428) switch within the currently selected group, favorites, or recent list. They retain fullscreen focus while the next stream loads. Rewind/Fast Forward remote keys use the configured seek interval. The remote Stop key is treated as Play/Pause to avoid clearing the active channel state.
+- Removed the visible Stop control; the unified Play/Pause button remains. The fullscreen hint no longer advertises Stop.
+- Regression scenarios cover live-edge clamping, seekbar clicks, backward seek, archive seek behavior, current-guide-to-live routing, Romanian label coverage, mode buttons, and channel switching within the active list.
+
+### Localization follow-up (0.7.3)
+- English is the default locale and missing selected-language labels fall back to English.
+- All five translation packs share a complete key set; static page labels use translation keys, with regression coverage for dictionary parity and HTML references.
+
+
+- Browser startup restoration can restore the selected channel and guide while Chromium rejects audible autoplay with NotAllowedError; show a localized prompt and avoid reconnect retries for that policy denial. The Samsung TV behavior remains a device validation item.
+
+- TV Guide live rows always start/tune the selected live channel, including when that channel is already selected; archived playback on the same channel returns to live. This avoids a preview-only state when the active channel has no archive.
+
+# Update 0.7.4 — PIN-protected full reset
+
+- Selecting “Delete all data” first opens the shared parental-control PIN popup above the current screen. A successful PIN entry then opens the existing second confirmation; cancelling or entering an incorrect PIN does not expose or execute the reset action.
+- The reset prompt is localized in English, Russian, Lithuanian, Latvian, and Romanian. The version is incremented to 0.7.4.
+- Regression coverage: `tests/parental-control.test.cjs` checks the PIN-first flow and translations; run the full suite with `npm test`.
+
+## Future platform roadmap: Android TV / Mi Box
+
+Android TV and Mi Box APK support is a later platform phase, after the Media Station X flow and the current Tizen experience have been validated. First assess a thin Android TV shell around the shared IPTV UI and logic, with Android TV remote navigation and a native playback adapter such as Media3/ExoPlayer. Keep Tizen AVPlay and its current build intact. Before targeting phones, separately plan and verify a responsive touch layout; the TV layout should not be assumed to work well on a handset. No Android APK or phone layout is part of the current release.

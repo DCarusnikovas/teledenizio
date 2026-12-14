@@ -12,8 +12,12 @@
     editingInput = element;
     element.dataset.remoteEditing = 'true';
     element.readOnly = false;
+    // Inputs are focused while read-only during navigation. Force a fresh
+    // focus transition after enabling editing so TV/browser input methods
+    // notice the editable state. A synthetic click is not trusted by several
+    // TV keyboards and can leave the field looking active but unable to type.
+    try { element.blur(); } catch (_) {}
     element.focus();
-    try { element.click(); } catch (_) {}
     return true;
   }
   function endEdit(element, restoreFocus) {
@@ -35,7 +39,7 @@
     list.innerHTML = '';
     var choices = options || Array.prototype.map.call(target.options || [], function (option) { return { value:option.value, label:option.textContent }; });
     var currentValue = target.tagName === 'SELECT' ? target.value : target.dataset.value;
-    document.getElementById('choice-title').textContent = title || 'Select';
+    document.getElementById('choice-title').textContent = title || (root.teledenizioTranslate ? root.teledenizioTranslate('selectValue') : 'Select');
     choices.forEach(function (option) {
       var button = document.createElement('button');
       button.type = 'button'; button.className = 'choice-item' + (option.value === currentValue ? ' selected' : ''); button.textContent = option.label; button.dataset.value = option.value;

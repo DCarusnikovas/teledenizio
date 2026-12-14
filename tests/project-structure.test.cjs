@@ -10,7 +10,7 @@ const html = fs.readFileSync(path.join(root, 'tizen-app/index.html'), 'utf8');
 test('all local scripts referenced by the Tizen page exist', () => {
   const scripts = Array.from(html.matchAll(/<script\s+src="([^"]+)"/g), match => match[1]);
   assert.ok(scripts.length > 0);
-  for (const script of scripts) assert.ok(fs.existsSync(path.join(root, 'tizen-app', script)), script + ' is missing');
+  for (const script of scripts) assert.ok(fs.existsSync(path.join(root, 'tizen-app', script.split('?')[0])), script + ' is missing');
 });
 
 test('all application JavaScript files pass Node syntax checks', () => {

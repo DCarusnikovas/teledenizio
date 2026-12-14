@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,6 +9,7 @@
   <script src="js/i18n/en.js"></script>
   <script src="js/i18n/lt.js"></script>
   <script src="js/i18n/lv.js"></script>
+  <script src="js/i18n/ro.js"></script>
 </head>
 <body>
   <main id="app" tabindex="0">
@@ -18,15 +19,19 @@
       <p data-i18n="startupLoading">Загружаем каналы…</p>
     </section>
     <div id="toast-notice" class="toast-notice" role="status" aria-live="polite"></div>
+    <section id="media-library-remove-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="media-library-remove-title">
+      <div class="modal-card"><h2 id="media-library-remove-title" data-i18n="mediaLibraryMissingTitle">Элемент недоступен</h2><p id="media-library-remove-message" class="modal-message" data-i18n="mediaLibraryMissingPrompt">Не удалось найти или открыть этот элемент. Удалить его из сохранённого списка?</p><div class="modal-actions"><button id="media-library-remove-yes" class="accent" data-i18n="mediaLibraryRemoveYes">Да</button><button id="media-library-remove-no" class="ghost" data-i18n="mediaLibraryRemoveNo">Нет</button></div></div>
+    </section>
     <header class="topbar">
       <div class="brand"><img src="icon.png" alt=""><span>TELEDENIZIO</span></div>
       <div class="topbar-actions">
         <button id="global-search-button" class="icon-button" aria-label="Поиск" title="Поиск">⌕</button>
         <button id="settings-button" class="icon-button" aria-label="Настройки" title="Настройки">⚙</button>
         <button id="favorites-mode-toggle" class="icon-button favorite-mode-button" aria-label="Избранное" title="Избранное" aria-pressed="false">☆</button>
-        <button id="media-library-button" class="icon-button hidden" aria-label="Медиатека" title="Медиатека"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="13" rx="2.2"></rect><path d="m10 8.5 5.2 3.1-5.2 3.1z"></path><path d="M8 21h8M12 18v3"></path></svg></button>
+        <button id="media-library-button" class="icon-button hidden" aria-label="Медиатека" title="Медиатека" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="13" rx="2.2"></rect><path d="m10 8.5 5.2 3.1-5.2 3.1z"></path><path d="M8 21h8M12 18v3"></path></svg></button>
+        <button id="tv-return-button" class="icon-button" aria-label="Live TV" title="Live TV" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="6" width="18" height="13" rx="2"></rect><path d="m8 3 4 3 4-3M8 22h8M12 19v3"></path></svg></button>
       </div>
-      <div class="status" id="player-status">Готово · HTML5</div>
+      <div class="status" id="player-status" data-i18n="playerStatusReady">Готово · HTML5</div>
     </header>
 
     <section id="global-search-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Поиск">
@@ -45,37 +50,50 @@
 
     <section class="workspace">
       <aside class="groups" aria-label="Группы">
-        <div id="groups-title" class="section-title">ГРУППЫ</div>
+        <div id="groups-title" class="section-title" data-i18n="groups">ГРУППЫ</div>
         <div id="group-list"></div>
+        <div id="media-library-categories" class="media-library-list hidden" aria-label="Категории медиатеки"></div>
       </aside>
 
       <section class="channels" aria-label="Каналы">
-        <div class="section-head">
+        <div id="channel-section-head" class="section-head">
           <div>
             <div id="live-label" class="eyebrow">LIVE TV</div>
-            <h1 id="group-title">Все каналы</h1>
+            <h1 id="group-title" data-i18n="all">Все каналы</h1>
           </div>
         </div>
+        <div id="media-library-section-head" class="section-head hidden"><div><div class="eyebrow" data-i18n="mediaLibraryEyebrow">VOD</div><h1 id="media-library-title" data-i18n="mediaLibrary">Медиатека</h1></div><button id="media-library-up" class="ghost hidden" data-i18n="mediaLibraryUp">Вверх</button></div>
         <div id="channel-list" class="channel-list"></div>
+        <div id="media-library-list" class="media-library-list hidden" aria-label="Фильмы и передачи"></div>
       </section>
 
       <section id="programme-pane" class="programme-pane" aria-label="ТВ-программа и архив">
-        <div class="section-head"><div><div class="eyebrow">TV GUIDE</div><h1 id="programme-pane-title">Программа</h1></div></div>
-        <p id="programme-pane-status" class="guide-pane-status">Выберите канал, чтобы открыть его программу и архив.</p>
+        <div class="section-head"><div><div class="eyebrow">TV GUIDE</div><h1 id="programme-pane-title" data-i18n="guide">Программа</h1></div></div>
+        <p id="programme-pane-status" class="guide-pane-status" data-i18n="guideChooseChannel">Выберите канал, чтобы открыть его программу и архив.</p>
         <div id="programme-list" class="programme-list"></div>
       </section>
 
       <section class="player-panel" aria-label="Плеер">
+        <div id="media-library-details" class="media-library-details hidden" aria-live="polite">
+          <div class="eyebrow" data-i18n="mediaLibraryCatalog">КАТАЛОГ</div>
+          <img id="media-library-poster" class="media-library-poster hidden" alt="">
+          <h2 id="media-library-item-title" data-i18n="mediaLibrary">Медиатека</h2>
+          <p id="media-library-item-meta" class="media-library-item-meta"></p>
+          <p id="media-library-item-description" class="program-description"></p>
+          <button id="media-library-favorite-toggle" class="ghost media-library-favorite-toggle" type="button" data-i18n="mediaLibraryAddFavorite">Добавить в избранное</button>
+          <button id="vod-audio-track-button" type="button" class="audio-track-button hidden" data-value="" aria-label="Аудиодорожка" data-i18n="audioTrack">Аудиодорожка</button>
+          <p id="media-library-catalog-status" class="media-library-status" data-i18n="mediaLibraryProtocolPending">Каталог появится после проверки ссылки.</p>
+        </div>
         <div id="video-shell" class="video-shell" tabindex="0" aria-label="Область видео">
           <video id="html5-video" playsinline></video>
           <div id="avplay-surface" class="avplay-surface hidden">AVPlay</div>
           <div id="empty-player" class="empty-player">
             <div class="play-mark">▶</div>
-            <div>Выберите канал</div>
-            <small data-i18n="videoControlsHint">Пульт: OK — полный экран / пауза · Back — назад · Media Stop — остановить</small>
+            <div data-i18n="choose">Выберите канал</div>
+            <small data-i18n="videoControlsHint">Полный экран: ←/→ — перемотка · OK — пауза · Back — назад</small>
           </div>
           <time id="fullscreen-clock" class="fullscreen-clock" aria-live="off">--:--</time>
-          <div id="seek-feedback" class="seek-feedback" aria-live="polite"><span id="seek-position">--:-- / --:--</span><div class="seek-feedback-track"><i id="seek-feedback-value"></i></div></div>
+          <div id="seek-feedback" class="seek-feedback" role="slider" tabindex="0" aria-label="Позиция видео" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="--:-- / --:--"><span id="seek-position">--:-- / --:--</span><div class="seek-feedback-track"><i id="seek-feedback-value"></i></div></div>
           <div id="video-transport" class="video-transport" aria-label="Управление видео">
             <button id="seek-backward" type="button" class="video-transport-button" aria-label="Перемотать назад на 10 секунд">−10 с</button>
             <button id="video-play-pause" type="button" class="video-transport-button" aria-label="Пауза">Ⅱ</button>
@@ -85,9 +103,9 @@
         </div>
         <div class="now-playing">
           <div id="program-info" class="program-info" tabindex="0" role="region" aria-label="Описание телепередачи">
-            <div class="program-heading"><div><div id="now-label" class="eyebrow">СЕЙЧАС</div><h2 id="now-title">Канал не выбран</h2></div><time id="local-clock">--:--</time></div>
+            <div class="program-heading"><div><div id="now-label" class="eyebrow" data-i18n="now">СЕЙЧАС</div><h2 id="now-title" data-i18n="noChannelSelected">Канал не выбран</h2></div><time id="local-clock">--:--</time></div>
             <div class="program-timing"><span id="program-time">--:-- – --:--</span><span id="program-until">--:--</span></div>
-            <h3 id="program-title">EPG появится после загрузки плейлиста</h3>
+            <h3 id="program-title" data-i18n="guideNotLoaded">EPG появится после загрузки плейлиста</h3>
             <div class="program-progress"><span id="program-progress-value"></span></div>
             <p id="program-description" class="program-description"></p>
             <p id="program-next" class="program-next"></p>
@@ -97,44 +115,26 @@
       </section>
     </section>
 
-    <section id="media-library-screen" class="media-library-screen hidden" role="region" aria-labelledby="media-library-title">
-      <header class="media-library-header">
-        <div><div class="eyebrow" data-i18n="mediaLibraryEyebrow">VOD</div><h1 id="media-library-title" data-i18n="mediaLibrary">Медиатека</h1></div>
-        <button id="media-library-back" class="ghost" data-i18n="back">Назад</button>
-      </header>
-      <div class="media-library-content">
-        <section class="media-library-card">
-          <div class="section-head"><div><div class="eyebrow" data-i18n="mediaLibrarySource">ИСТОЧНИК</div><h2 data-i18n="mediaLibraryPortal">VPortal</h2></div></div>
-          <p class="modal-message" data-i18n="mediaLibraryIntro">Фильмы и сериалы будут отдельны от Live TV, EPG и архива.</p>
-          <p id="media-library-catalog-status" class="media-library-status" data-i18n="mediaLibraryProtocolPending">Каталог появится после подключения и проверки протокола VPortal для этого источника.</p>
-          <p class="modal-message" data-i18n="mediaLibrarySettingsHint">Источник настраивается в разделе «Медиатека» в настройках.</p>
-        </section>
-        <section class="media-library-card media-library-catalog" aria-live="polite">
-          <div class="section-head"><div><div class="eyebrow" data-i18n="mediaLibraryCatalog">КАТАЛОГ</div><h2 data-i18n="mediaLibraryFilmsSeries">Фильмы и сериалы</h2></div></div>
-          <p class="modal-message" data-i18n="mediaLibraryProtocolPending">Каталог появится после подключения и проверки протокола VPortal для этого источника.</p>
-        </section>
-      </div>
-    </section>
-
     <footer class="hintbar">
       <span id="hint-move"><b>↑ ↓</b> выбор</span><span id="hint-open"><b>OK</b> открыть</span><span id="hint-groups"><b>← →</b> группы</span><span id="hint-settings"><b>↑ вверху</b> настройки</span><span id="hint-back"><b>BACK</b> выход</span>
     </footer>
 
     <div id="playlist-modal" class="modal hidden" role="dialog" aria-label="Плейлист">
       <div class="modal-card">
-        <div class="section-head"><div><div class="eyebrow">НАСТРОЙКА</div><h2>Добавить M3U-плейлист</h2></div><button id="close-modal" class="ghost">Закрыть</button></div>
-        <label class="field-label" for="playlist-url">URL плейлиста</label>
+        <div class="section-head"><div><div class="eyebrow" data-i18n="settings">НАСТРОЙКА</div><h2 data-i18n="addPlaylist">Добавить M3U-плейлист</h2></div><button id="close-modal" class="ghost" data-i18n="searchClose">Закрыть</button></div>
+        <label class="field-label" for="playlist-url" data-i18n="playlistUrl">URL плейлиста</label>
         <input id="playlist-url" class="search" type="url" placeholder="https://example.com/playlist.m3u">
-        <div class="modal-actions"><button id="load-url" class="accent">Загрузить URL</button><button id="clear-playlist" class="ghost">Очистить</button></div>
-        <p id="playlist-message" class="modal-message">Можно вставить URL M3U. Сохранённый плейлист останется на телевизоре.</p>
+        <div class="modal-actions"><button id="load-url" class="accent" data-i18n="loadUrl">Загрузить URL</button><button id="clear-playlist" class="ghost" data-i18n="clear">Очистить</button></div>
+        <p id="playlist-message" class="modal-message" data-i18n="playlistHelp">Можно вставить URL M3U. Сохранённый плейлист останется на телевизоре.</p>
       </div>
     </div>
 
     <div id="settings-modal" class="settings-screen hidden" role="dialog" aria-label="Настройки">
       <aside class="settings-sidebar">
-        <div class="settings-title"><button id="close-settings" class="back-button">×</button><div><div class="eyebrow">TELEDENIZIO</div><h2>Настройки</h2></div></div>
+        <div class="settings-title"><button id="close-settings" class="back-button">×</button><div><div class="eyebrow">TELEDENIZIO</div><h2 data-i18n="settings">Настройки</h2></div></div>
         <button class="settings-nav-item active" data-settings="playlists">Плейлисты <span>›</span></button>
         <button class="settings-nav-item" data-settings="groups">Скрытые группы <span>›</span></button>
+        <button class="settings-nav-item" data-settings="parental">Родительский контроль <span>›</span></button>
         <button class="settings-nav-item" data-settings="guide">Программа передач <span>›</span></button>
         <button class="settings-nav-item" data-settings="playback">Воспроизведение <span>›</span></button>
         <button class="settings-nav-item" data-settings="advanced">Дополнительно <span>›</span></button>
@@ -145,9 +145,9 @@
       </aside>
       <section class="settings-content">
         <div id="settings-pane-playlists" class="settings-pane">
-          <div class="section-head"><div><div class="eyebrow" data-i18n="sources">ИСТОЧНИКИ</div><h1 data-i18n="playlists">Плейлисты</h1></div><div class="header-actions"><button id="refresh-playlist" class="ghost" data-i18n="refresh">Обновить</button><button id="add-playlist" class="yellow-icon" aria-label="Добавить плейлист">＋</button></div></div>
+          <div class="section-head"><div><div class="eyebrow" data-i18n="sources">ИСТОЧНИКИ</div><h1 data-i18n="playlists">Плейлисты</h1></div><div class="header-actions"><button id="refresh-playlist" class="ghost" data-i18n="refresh">Обновить</button><button id="add-playlist-template" class="ghost template-add-button" type="button" data-i18n-aria-label="addTemplateAria" aria-label="Add template">＋T</button><button id="add-playlist" class="yellow-icon" data-i18n-aria-label="addPlaylist" aria-label="Add playlist">＋</button></div></div>
           <div id="settings-playlist-list" class="settings-playlist-list"></div>
-          <p id="playlist-cache-status" class="modal-message">Выберите один активный плейлист. Он будет загружен после нажатия «Сохранить».</p>
+          <p id="playlist-cache-status" class="modal-message" data-i18n="activePlaylistHelp">Выберите один активный плейлист. Он будет загружен после нажатия «Сохранить».</p>
         </div>
         <div id="settings-pane-groups" class="settings-pane hidden">
           <div class="section-head"><div><div class="eyebrow" data-i18n="groups">ГРУППЫ</div><h1 data-i18n="manageGroupsTitle">Скрытые группы</h1></div></div>
@@ -156,8 +156,32 @@
           <p id="channel-visibility-match-count" class="channel-visibility-match-count" aria-live="polite"></p>
           <div id="group-visibility-list" class="group-visibility-list"></div>
         </div>
+        <div id="settings-pane-parental" class="settings-pane hidden">
+          <div id="parental-access-gate" class="parental-access-gate">
+            <div class="eyebrow" data-i18n="parentalControl">РОДИТЕЛЬСКИЙ КОНТРОЛЬ</div><h1 data-i18n="parentalPinTitle">Введите PIN</h1>
+            <p class="modal-message" data-i18n="parentalSettingsPinHelp">Введите PIN, чтобы открыть настройки родительского контроля.</p>
+            <label class="field-label" for="parental-settings-pin" data-i18n="parentalPinLabel">PIN-код</label>
+            <input id="parental-settings-pin" class="search" type="text" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}">
+            <p id="parental-settings-pin-error" class="modal-message danger-text" aria-live="polite"></p>
+            <div class="modal-actions"><button type="button" id="parental-settings-cancel" class="ghost" data-i18n="cancel">Отмена</button><button type="button" id="parental-settings-unlock" class="accent" data-i18n="done">Готово</button></div>
+          </div>
+          <div id="parental-settings-content" class="hidden">
+          <div class="eyebrow" data-i18n="parentalControl">РОДИТЕЛЬСКИЙ КОНТРОЛЬ</div><h1 data-i18n="parentalControl">Родительский контроль</h1>
+          <section class="parental-pin-change">
+            <h2 data-i18n="parentalChangePin">Изменить PIN</h2>
+            <label class="field-label" for="parental-new-pin" data-i18n="parentalNewPin">Новый PIN (4 цифры)</label><input id="parental-new-pin" class="search" type="text" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}">
+            <label class="field-label" for="parental-confirm-pin" data-i18n="parentalConfirmPin">Повторите новый PIN</label><input id="parental-confirm-pin" class="search" type="text" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}">
+            <button type="button" id="parental-save-pin" class="ghost" data-i18n="parentalSavePin">Сохранить PIN</button><p id="parental-pin-change-status" class="modal-message" aria-live="polite"></p>
+          </section>
+          <label class="field-label" for="parental-expiry" data-i18n="parentalExpiry">Срок доступа после ввода PIN</label>
+          <select id="parental-expiry" class="search"><option value="10m" data-i18n="expiry10m">10 минут</option><option value="30m" data-i18n="expiry30m">30 минут</option><option value="1h" data-i18n="expiry1h">1 час</option><option value="4h" data-i18n="expiry4h">4 часа</option><option value="8h" data-i18n="expiry8h">8 часов</option><option value="24h" data-i18n="expiry24h">24 часа</option></select>
+          <p class="modal-message" data-i18n="parentalDetectionHelp">Группы и каналы с метками XXX или Adult блокируются автоматически. Проверяйте список и меняйте блокировку вручную.</p>
+          <div class="channel-visibility-tools"><input id="parental-search" class="search" type="text" autocomplete="off" data-i18n-placeholder="parentalSearch" placeholder="Поиск по группам и каналам"></div>
+          <div id="parental-lock-list" class="group-visibility-list"></div>
+          </div>
+        </div>
         <div id="settings-pane-guide" class="settings-pane hidden">
-          <div class="section-head"><div><div class="eyebrow">EPG / XMLTV</div><h1 data-i18n="guide">Программа передач</h1></div><div class="header-actions"><button id="refresh-epg" class="ghost" data-i18n="refreshEpg">Обновить EPG</button><button id="add-epg-source" class="yellow-icon" aria-label="Добавить EPG">＋</button></div></div>
+          <div class="section-head"><div><div class="eyebrow">EPG / XMLTV</div><h1 data-i18n="guide">Программа передач</h1></div><div class="header-actions"><button id="refresh-epg" class="ghost" data-i18n="refreshEpg">Обновить EPG</button><button id="add-epg-template" class="ghost template-add-button" type="button" data-i18n-aria-label="addTemplateAria" aria-label="Add EPG template">＋T</button><button id="add-epg-source" class="yellow-icon" data-i18n-aria-label="addEpgSource" aria-label="Add EPG">＋</button></div></div>
           <label class="field-label" for="settings-epg-match-mode" data-i18n="epgMatchModeLabel">Сопоставление каналов</label>
           <select id="settings-epg-match-mode" class="search">
             <option value="auto" data-i18n="epgMatchAuto">Авто: ID и имена по порядку</option>
@@ -175,10 +199,14 @@
           <p id="epg-status" class="modal-message" data-i18n="epgMatchHint">Авто: tvg-id → точное имя → нормализованное имя → запасное HD/SD-сопоставление.</p>
         </div>
         <div id="settings-pane-playback" class="settings-pane hidden">
-          <div class="eyebrow">ПЛЕЕР</div><h1>Воспроизведение</h1>
-          <label class="field-label" for="settings-player">Основной плеер</label><select id="settings-player" class="search"><option value="HTML5">HTML5 video</option><option value="AVPlay">Tizen AVPlay</option><option value="HLS">HLS Player</option></select>
+          <div class="eyebrow" data-i18n="playerSection">ПЛЕЕР</div><h1 data-i18n="playback">Воспроизведение</h1>
+          <label class="field-label" for="settings-player" data-i18n="player">Основной плеер</label><select id="settings-player" class="search"><option value="HTML5">HTML5 video</option><option value="AVPlay">Tizen AVPlay</option><option value="HLS">HLS Player</option></select>
+          <label class="field-label" for="settings-reconnect-attempts" data-i18n="reconnectAttemptsLabel">Попытки переподключения</label><select id="settings-reconnect-attempts" class="search"></select>
+          <label class="field-label" for="settings-reconnect-interval" data-i18n="reconnectIntervalLabel">Интервал переподключения</label><select id="settings-reconnect-interval" class="search"></select>
+          <p class="modal-message" data-i18n="reconnectHelp">При обрыве плеер повторит подключение и остановится после указанного числа попыток.</p>
           <label class="check-row live-seek-setting"><input id="settings-live-seek" type="checkbox"><span data-i18n="liveSeekSetting">Разрешить перемотку в прямом эфире, если поток поддерживает DVR</span></label>
           <label class="field-label seek-step-label" for="settings-seek-step" data-i18n="seekStepSetting">Шаг перемотки</label><select id="settings-seek-step" class="search"><option value="10" data-i18n="seekStep10">10 секунд</option><option value="20" data-i18n="seekStep20">20 секунд</option><option value="30" data-i18n="seekStep30">30 секунд</option><option value="40" data-i18n="seekStep40">40 секунд</option><option value="50" data-i18n="seekStep50">50 секунд</option><option value="60" data-i18n="seekStep60">1 минута</option></select>
+          <label class="field-label" for="settings-controls-hide" data-i18n="controlsHideDelay">Скрывать кнопки после бездействия</label><select id="settings-controls-hide" class="search"><option value="5" data-i18n="seconds5">5 секунд</option><option value="10" data-i18n="seconds10">10 секунд</option><option value="15" data-i18n="seconds15">15 секунд</option><option value="20" data-i18n="seconds20">20 секунд</option><option value="30" data-i18n="seconds30">30 секунд</option></select>
           <label class="field-label" for="settings-quality" data-i18n="streamQuality">Стартовое качество HLS</label><select id="settings-quality" class="search"><option value="auto" data-i18n="qualityAuto">Авто</option><option value="lowest" data-i18n="qualityLowest">Низкое</option><option value="average" data-i18n="qualityAverage">Среднее</option><option value="highest" data-i18n="qualityHighest">Высокое</option></select>
           <p class="modal-message" data-i18n="qualityNote">AVPlay задаёт стартовый битрейт; адаптивный поток может менять качество во время просмотра.</p>
         </div>
@@ -206,8 +234,8 @@
           </section>
         </div>
         <div id="settings-pane-appearance" class="settings-pane hidden">
-          <div class="eyebrow">ИНТЕРФЕЙС</div><h1>Внешний вид</h1>
-          <label class="field-label" for="settings-font">Размер текста</label><select id="settings-font" class="search"><option value="normal">Обычный</option><option value="large">Крупный</option></select>
+          <div class="eyebrow" data-i18n="interfaceSection">ИНТЕРФЕЙС</div><h1 data-i18n="appearance">Внешний вид</h1>
+          <label class="field-label" for="settings-font" data-i18n="fontSize">Размер текста</label><select id="settings-font" class="search"><option value="normal" data-i18n="fontNormal">Обычный</option><option value="large" data-i18n="fontLarge">Крупный</option></select>
           <label class="field-label" for="settings-timezone" data-i18n="timeZoneLabel">Часовой пояс</label>
           <select id="settings-timezone" class="search"><option value="auto" data-i18n="timeZoneAuto">Авто: как настроено на телевизоре</option><option value="Europe/Vilnius" data-i18n="timeZoneVilnius">Вильнюс</option><option value="Europe/Riga" data-i18n="timeZoneRiga">Рига</option><option value="Europe/Dublin" data-i18n="timeZoneDublin">Дублин</option><option value="Europe/London" data-i18n="timeZoneLondon">Лондон</option><option value="Europe/Moscow" data-i18n="timeZoneMoscow">Москва</option></select>
           <p class="modal-message" data-i18n="timeZoneHelp">Авто использует часовой пояс телевизора и автоматически учитывает переход на летнее и зимнее время.</p>
@@ -217,16 +245,19 @@
         <div id="settings-pane-media" class="settings-pane hidden">
           <div class="eyebrow" data-i18n="mediaLibraryEyebrow">VOD</div><h1 data-i18n="mediaLibrary">Медиатека</h1>
           <p class="modal-message" data-i18n="mediaLibraryIntro">Фильмы и сериалы будут отдельны от Live TV, EPG и архива.</p>
-          <label class="field-label" for="media-library-link" data-i18n="mediaLibraryLinkLabel">Ссылка VPortal</label>
-          <input id="media-library-link" class="search" type="url" autocomplete="off" placeholder="portal::[key:…]https://…">
+          <label class="field-label" for="media-library-recent-limit" data-i18n="mediaLibraryRecentLimit">Количество последних просмотренных (1–100)</label>
+          <input id="media-library-recent-limit" class="search" type="number" min="1" max="100" value="10">
+          <p class="modal-message" data-i18n="mediaLibraryFavoritesLimit">Избранное хранит до 100 фильмов и сериалов.</p>
+          <label class="field-label" for="media-library-link" data-i18n="mediaLibraryLinkLabel">Полная ссылка медиатеки</label>
+          <input id="media-library-link" class="search" type="text" autocomplete="off" placeholder="https://… или portal::[key:…]https://…">
           <p class="modal-message" data-i18n="mediaLibraryLinkHelp">Ссылка хранится локально на телевизоре. Не добавляйте её в скриншоты или журналы.</p>
           <p id="media-library-source-status" class="media-library-status" data-i18n="mediaLibraryNotConfigured">Портал ещё не настроен.</p>
-          <p class="modal-message" data-i18n="mediaLibraryProtocolPending">Каталог появится после подключения и проверки протокола VPortal для этого источника.</p>
+          <p class="modal-message" data-i18n="mediaLibraryConnectHelp">Сохранение проверяет источник. Каталог откроется по кнопке медиатеки после успешного подключения.</p>
         </div>
         <div id="settings-pane-language" class="settings-pane hidden">
-          <div class="eyebrow">ЯЗЫК</div><h1>Язык</h1>
-          <label class="field-label" for="settings-language-choice">Язык интерфейса</label>
-          <button id="settings-language-choice" class="setting-choice" data-value="ru">Русский <span>›</span></button>
+          <div class="eyebrow" data-i18n="languageSection">ЯЗЫК</div><h1 data-i18n="language">Язык</h1>
+          <label class="field-label" for="settings-language-choice" data-i18n="interfaceLanguage">Язык интерфейса</label>
+          <button id="settings-language-choice" class="setting-choice" data-value="en">English <span>›</span></button>
         </div>
         <div id="settings-pane-diagnostics" class="settings-pane hidden">
           <div class="section-head"><div><div class="eyebrow">TELEDENIZIO</div><h1 data-i18n="diagnostics">Консоль ошибок</h1></div><button id="clear-diagnostics" class="ghost" data-i18n="clearErrors">Очистить</button></div>
@@ -241,7 +272,7 @@
 
     <div id="playlist-editor-modal" class="modal hidden" role="dialog" aria-label="Редактирование плейлиста">
       <div class="modal-card playlist-editor-card">
-        <div class="section-head"><div><div class="eyebrow" data-i18n="playlist">ПЛЕЙЛИСТ</div><h2 id="playlist-editor-title">Добавить плейлист</h2></div><button id="close-playlist-editor" class="ghost">×</button></div>
+        <div class="section-head"><div><div class="eyebrow" data-i18n="playlist">ПЛЕЙЛИСТ</div><h2 id="playlist-editor-title" data-i18n="addPlaylist">Добавить плейлист</h2></div><button id="close-playlist-editor" class="ghost">×</button></div>
         <label class="field-label" for="playlist-editor-name" data-i18n="name">Название</label><input id="playlist-editor-name" class="search" type="text" placeholder="Например, Основной">
         <label class="field-label" for="playlist-editor-type" data-i18n="sourceFormat">Формат источника</label><select id="playlist-editor-type" class="search"><option value="m3u" data-i18n="m3uUrl">M3U / M3U8 по URL</option></select>
         <label class="field-label" for="playlist-editor-url" data-i18n="playlistUrl">URL плейлиста</label><input id="playlist-editor-url" class="search" type="url" placeholder="https://example.com/playlist.m3u">
@@ -256,9 +287,28 @@
       </div>
     </div>
 
+    <div id="playlist-template-modal" class="modal hidden" role="dialog" aria-labelledby="playlist-template-title">
+      <div class="modal-card">
+        <div class="section-head"><div><div class="eyebrow" data-i18n="template">TEMPLATE</div><h2 id="playlist-template-title" data-i18n="playlistTemplateTitle">Add provider template</h2></div><button id="close-playlist-template" class="ghost" type="button" data-i18n-aria-label="searchClose">×</button></div>
+        <label class="field-label" for="playlist-template-provider" data-i18n="templateProvider">Provider</label><select id="playlist-template-provider" class="search"><option value="sharavoz" data-i18n="providerSharavoz">Sharavoz</option></select>
+        <label class="field-label" for="playlist-template-key" data-i18n="providerKeyLabel">Provider key</label><input id="playlist-template-key" class="search" type="text" autocomplete="off" data-i18n-placeholder="providerKeyPlaceholder" placeholder="Enter provider key">
+        <p id="playlist-template-status" class="modal-message" aria-live="polite"></p>
+        <div class="modal-actions"><button id="cancel-playlist-template" class="ghost" type="button" data-i18n="cancel">Cancel</button><button id="apply-playlist-template" class="accent" type="button" data-i18n="addTemplate">Add</button></div>
+      </div>
+    </div>
+
+    <div id="epg-template-modal" class="modal hidden" role="dialog" aria-labelledby="epg-template-title">
+      <div class="modal-card">
+        <div class="section-head"><div><div class="eyebrow" data-i18n="template">TEMPLATE</div><h2 id="epg-template-title" data-i18n="epgTemplateTitle">Add EPG template</h2></div><button id="close-epg-template" class="ghost" type="button" data-i18n-aria-label="searchClose">×</button></div>
+        <label class="field-label" for="epg-template-provider" data-i18n="templateProvider">Provider</label><select id="epg-template-provider" class="search"><option value="sharavoz" data-i18n="sharavozEpg">Sharavoz EPG</option><option value="uspeh" data-i18n="uspehEpg">Uspeh EPG</option></select>
+        <p id="epg-template-status" class="modal-message" aria-live="polite"></p>
+        <div class="modal-actions"><button id="cancel-epg-template" class="ghost" type="button" data-i18n="cancel">Cancel</button><button id="apply-epg-template" class="accent" type="button" data-i18n="addTemplate">Add</button></div>
+      </div>
+    </div>
+
     <div id="epg-editor-modal" class="modal hidden" role="dialog" aria-label="Редактирование источника EPG">
       <div class="modal-card epg-editor-card">
-        <div class="section-head"><div><div class="eyebrow">EPG / XMLTV</div><h2 id="epg-editor-title">Новая программа передач</h2></div><button id="close-epg-editor" class="ghost">×</button></div>
+        <div class="section-head"><div><div class="eyebrow">EPG / XMLTV</div><h2 id="epg-editor-title" data-i18n="addEpgSourceTitle">Новая программа передач</h2></div><button id="close-epg-editor" class="ghost">×</button></div>
         <label class="field-label" for="epg-editor-name" data-i18n="epgSourceName">Название источника</label><input id="epg-editor-name" class="search" type="text" placeholder="Например, Основной EPG">
         <label class="field-label" for="epg-editor-url" data-i18n="xmltvUrl">Ссылка XMLTV</label><input id="epg-editor-url" class="search" type="url" placeholder="https://example.com/guide.xml">
         <p class="modal-message" data-i18n="epgSourceHelp">Укажите ссылку на XMLTV. Поддерживаются HTTP и HTTPS.</p>
@@ -276,9 +326,9 @@
     <div id="exit-modal" class="modal hidden" role="dialog" aria-label="Выход">
       <div class="modal-card exit-card">
         <div class="eyebrow">TELEDENIZIO</div>
-        <h2>Выйти из приложения?</h2>
-        <p class="modal-message">Воспроизведение будет остановлено.</p>
-        <div class="modal-actions"><button id="cancel-exit" class="accent">Остаться</button><button id="confirm-exit" class="ghost">Выйти</button></div>
+        <h2 data-i18n="exitConfirmTitle">Выйти из приложения?</h2>
+        <p class="modal-message" data-i18n="playbackWillStop">Воспроизведение будет остановлено.</p>
+        <div class="modal-actions"><button id="cancel-exit" class="accent" data-i18n="stay">Остаться</button><button id="confirm-exit" class="ghost" data-i18n="quit">Выйти</button></div>
       </div>
     </div>
 
@@ -293,16 +343,24 @@
 
     <div id="choice-modal" class="modal hidden" role="dialog" aria-label="Выбор значения">
       <div class="modal-card choice-card">
-        <div class="eyebrow" id="choice-title">Выбор</div>
+        <div class="eyebrow" id="choice-title" data-i18n="selectValue">Выбор</div>
         <div id="choice-list" class="choice-list"></div>
-        <p class="modal-message">↑/↓ — выбрать · Enter — подтвердить · Back — отмена</p>
+        <p class="modal-message" data-i18n="choiceHelp">↑/↓ — выбрать · Enter — подтвердить · Back — отмена</p>
+      </div>
+    </div>
+
+    <div id="parental-pin-modal" class="modal hidden" role="dialog" aria-labelledby="parental-pin-title">
+      <div class="modal-card"><div class="eyebrow" data-i18n="parentalControl">РОДИТЕЛЬСКИЙ КОНТРОЛЬ</div><h2 id="parental-pin-title" data-i18n="parentalPinTitle">Введите PIN</h2>
+        <label class="field-label" for="parental-pin-input" data-i18n="parentalPinLabel">PIN-код</label><input id="parental-pin-input" class="search" type="text" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}">
+        <p id="parental-pin-error" class="modal-message danger-text" aria-live="polite"></p>
+        <div class="modal-actions"><button type="button" id="parental-pin-cancel" class="ghost" data-i18n="cancel">Отмена</button><button type="button" id="parental-pin-submit" class="accent" data-i18n="done">Готово</button></div>
       </div>
     </div>
 
     <div id="playlist-save-modal" class="modal hidden" role="dialog" aria-label="Результат плейлиста">
       <div class="modal-card playlist-result-card">
-        <div class="eyebrow">ПЛЕЙЛИСТ</div>
-        <h2 id="playlist-result-title">Плейлист</h2>
+        <div class="eyebrow" data-i18n="playlist">ПЛЕЙЛИСТ</div>
+        <h2 id="playlist-result-title" data-i18n="playlistResultTitle">Плейлист</h2>
         <p id="playlist-result-summary" class="modal-message"></p>
         <div class="modal-actions"><button id="close-playlist-result" class="accent">OK</button></div>
       </div>
@@ -318,9 +376,12 @@
   <script src="js/epg/synthetic-guide.js"></script>
   <script src="js/epg/epg-manager.js"></script>
   <script src="js/guide/catchup-url.js"></script>
-  <script src="js/settings/epg-settings.js"></script>
+  <script src="js/guide/programme-action.js"></script>
+  <script src="js/settings/epg-settings.js?v=epg-template-refresh-1"></script>
   <script src="js/settings/playlist-settings.js"></script>
   <script src="js/settings/channel-visibility.js"></script>
+  <script src="js/settings/parental-control.js"></script>
+  <script src="js/settings/provider-templates.js?v=epg-template-refresh-1"></script>
   <script src="js/navigation/view-state.js"></script>
   <script src="js/media-library/media-library.js"></script>
   <script src="js/core/remote-controls.js"></script>

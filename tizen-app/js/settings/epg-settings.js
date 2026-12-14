@@ -82,6 +82,13 @@
     closeEditor();
   }
   function deleteEditor() { if (editorIndex < 0) return; draft.splice(editorIndex, 1); closeEditor(); }
+  function addKnownSource(name, url) {
+    var saved = manager.readSources(), canonical = function (value) { return String(value || '').trim().replace(/\/$/, ''); };
+    if (saved.some(function (source) { return canonical(source.url) === canonical(url); })) { draft = JSON.parse(JSON.stringify(saved)); render(); return 'duplicate'; }
+    if (saved.filter(function (source) { return source.enabled !== false && source.url; }).length >= 2) return 'limit';
+    saved.push({ id:'epg-' + Date.now(), name:name, url:url, enabled:true, updateFrequency:'startup', timeOffset:0, timeOffsetEnabled:false, dstOffset:0, lastUpdated:0 });
+    manager.writeSources(saved); draft = JSON.parse(JSON.stringify(saved)); render(); return 'added';
+  }
   function init() {
     document.getElementById('add-epg-source').addEventListener('click', function () { showEditor(-1); });
     document.getElementById('close-epg-editor').addEventListener('click', closeEditor);
@@ -89,5 +96,5 @@
     document.getElementById('delete-epg-editor').addEventListener('click', deleteEditor);
     begin();
   }
-  root.TeledenizioEPGSettings = { init:init, begin:begin, render:render, syncStatus:syncStatus, readDraft:function () { return draft; }, selectedIds:function () { return draft.filter(function (source) { return source.enabled !== false && source.url; }).map(function (source) { return source.id; }); }, save:function () { manager.writeSources(draft); return draft; }, getDraft:function () { return draft; }, editorOpen:function () { return !document.getElementById('epg-editor-modal').classList.contains('hidden'); }, closeEditor:closeEditor };
+  root.TeledenizioEPGSettings = { init:init, begin:begin, render:render, syncStatus:syncStatus, addKnownSource:addKnownSource, readDraft:function () { return draft; }, selectedIds:function () { return draft.filter(function (source) { return source.enabled !== false && source.url; }).map(function (source) { return source.id; }); }, save:function () { manager.writeSources(draft); return draft; }, getDraft:function () { return draft; }, editorOpen:function () { return !document.getElementById('epg-editor-modal').classList.contains('hidden'); }, closeEditor:closeEditor };
 })(window);

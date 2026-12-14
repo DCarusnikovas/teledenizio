@@ -7,6 +7,7 @@
   // ordering cannot starve every later channel (especially Lithuanian IDs).
   var MAX_PROGRAMMES = 200000;
   var MAX_PER_CHANNEL = 400;
+  function tr(key) { return root.TeledenizioTranslate ? root.TeledenizioTranslate(key) : key; }
   function normalize(value) {
     var text = String(value || '');
     if (text.normalize) text = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -94,7 +95,7 @@
       feed:function (chunk) { pending += String(chunk || ''); return drain(); },
       finish:function () {
         return drain().then(function () {
-          if (!records || !programmes || /<(?:channel|programme)\b/i.test(pending)) throw new Error('В источнике не найдена завершённая программа XMLTV');
+          if (!records || !programmes || /<(?:channel|programme)\b/i.test(pending)) throw new Error(tr('xmltvNoComplete'));
           return { namesById:namesById, programsById:programsById, xmltvChannelCount:xmltvChannelCount, xmltvProgrammeRecords:programmes, storedProgrammeCount:accepted, programmeLimitDropped:programmeLimitDropped, irrelevantProgrammeCount:irrelevantProgrammeCount, outsideWindowProgrammeCount:outsideWindowProgrammeCount, invalidProgrammeCount:invalidProgrammeCount };
         });
       }
@@ -108,7 +109,7 @@
       var contentEncoding = response.headers && response.headers.get ? response.headers.get('content-encoding') || '' : '';
       var manualGzip = /application\/gzip|application\/x-gzip/i.test(contentType) || (gzipUrl && !contentEncoding), stream = response.body;
       if (manualGzip) {
-        if (!root.DecompressionStream) throw new Error('Этот телевизор не поддерживает потоковую распаковку .gz; используйте XMLTV без сжатия');
+        if (!root.DecompressionStream) throw new Error(tr('xmltvGzipUnsupported'));
         stream = stream.pipeThrough(new root.DecompressionStream('gzip'));
       }
       var reader = stream.getReader(), decoder = new root.TextDecoder('utf-8'), loaded = 0;
@@ -132,7 +133,7 @@
     });
   }
   function xhrFallback(url, parser, source, sourceIndex, sourceCount, onProgress) {
-    if (/\.gz(?:[?#]|$)/i.test(url)) return Promise.reject(new Error('Потоковое чтение недоступно для XMLTV .gz на этом телевизоре; укажите обычную ссылку .xml'));
+    if (/\.gz(?:[?#]|$)/i.test(url)) return Promise.reject(new Error(tr('xmltvGzipFallbackUnsupported')));
     return new Promise(function (resolve, reject) {
       var request = new XMLHttpRequest(), consumed = 0, queued = Promise.resolve(), tooLarge = false, loadedBytes = 0, totalBytes = 0;
       var basePercent = sourceIndex / sourceCount * 88, sourceShare = 88 / sourceCount;
@@ -146,8 +147,8 @@
         var fraction = known ? Math.min(1, event.loaded / event.total) : 0;
         onProgress({ percent:known ? Math.floor(basePercent + sourceShare * fraction * 0.85) : Math.floor(basePercent), loaded:event.loaded || 0, total:known ? event.total : 0, sourceIndex:sourceIndex + 1, sourceCount:sourceCount, sourceName:source.name || '', phase:'download' });
       };
-      request.onerror = function () { reject(new Error('Не удалось загрузить XMLTV')); };
-      request.onabort = function () { reject(new Error(tooLarge ? 'Этот телевизор не поддерживает потоковое чтение; резервный режим ограничен 128 МБ' : 'Загрузка XMLTV отменена')); };
+      request.onerror = function () { reject(new Error(tr('xmltvLoadFailed'))); };
+      request.onabort = function () { reject(new Error(tooLarge ? tr('xmltvTooLarge') : tr('xmltvCancelled'))); };
       request.onload = function (event) {
         loadedBytes = Math.max(loadedBytes, Number(event && event.loaded) || 0);
         if (request.status < 200 || request.status >= 300) { reject(new Error('HTTP ' + request.status)); return; }

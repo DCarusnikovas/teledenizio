@@ -16,4 +16,4 @@ Updated: 2026-12-14.
 
 ## Backup safety
 
-The local Git repository has an initial v0.6.12 commit. The remote should be private and contain app source, tests and Markdown documentation only. Playlist files, logs, downloaded APKs, build output, local browser state, and dependency caches are excluded by `.gitignore`. Creating the GitHub remote still needs an authenticated GitHub session.
+GitHub remote creation and push are postponed at the user's request. A local v0.6.12 snapshot already exists. When resuming, create a private `teledenizio` repo and push only app source, tests, and Markdown docs. Playlist files, XMLTV, logs, downloaded APKs, build output, local browser state, and dependency caches must stay excluded by `.gitignore`.

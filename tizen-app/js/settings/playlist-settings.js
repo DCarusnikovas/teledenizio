@@ -7,9 +7,21 @@
     try { var saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (Array.isArray(saved)) return saved; } catch (_) {}
     var oldUrl = localStorage.getItem('teledenizio.playlistUrl') || '';
     if (!oldUrl) return [];
-    return [{ id:'playlist-legacy', name:'Мой плейлист', url:oldUrl, type:'m3u', refresh:localStorage.getItem('teledenizio.refresh') || 'startup', archiveType:'auto', archiveDays:0, loadEpg:true, allEpg:true, epgUrl:localStorage.getItem('teledenizio.epgUrl') || '' }];
+    return [{ id:'playlist-legacy', name:tr('myPlaylist'), url:oldUrl, type:'m3u', refresh:localStorage.getItem('teledenizio.refresh') || 'startup', archiveType:'auto', archiveDays:0, loadEpg:true, allEpg:true, epgUrl:localStorage.getItem('teledenizio.epgUrl') || '' }];
   }
   function clone(value) { return JSON.parse(JSON.stringify(value)); }
+  function canonicalUrl(value) { return String(value || '').trim().replace(/\/$/, ''); }
+  function addIfMissing(item) {
+    var saved = readStored(), wanted = canonicalUrl(item.url), duplicate = saved.some(function (entry) { return canonicalUrl(entry.url) === wanted; });
+    if (duplicate) { draft = clone(saved); activeId = localStorage.getItem(ACTIVE_KEY) || (draft[0] && draft[0].id) || ''; render(); return 'duplicate'; }
+    item = Object.assign({ id:id(), type:'m3u', refresh:'startup', archiveType:'auto', archiveDays:0, loadEpg:true, allEpg:true, epgUrl:'', lastUpdated:0 }, item);
+    saved.push(item);
+    var storedActiveId = localStorage.getItem(ACTIVE_KEY) || '';
+    if (!storedActiveId || !saved.some(function (entry) { return entry.id === storedActiveId; })) storedActiveId = item.id;
+    localStorage.setItem(KEY, JSON.stringify(saved)); localStorage.setItem(ACTIVE_KEY, storedActiveId);
+    if (storedActiveId === item.id) { localStorage.setItem('teledenizio.playlistUrl', item.url); localStorage.setItem('teledenizio.refresh', item.refresh); }
+    draft = clone(saved); activeId = storedActiveId; render(); return 'added';
+  }
   function begin() {
     draft = clone(readStored()); activeId = localStorage.getItem(ACTIVE_KEY) || (draft[0] && draft[0].id) || '';
     if (activeId && !draft.some(function (item) { return item.id === activeId; })) activeId = draft[0] ? draft[0].id : '';
@@ -23,7 +35,7 @@
       var row = document.createElement('div'); row.className = 'saved-playlist-row' + (activeId === playlist.id ? ' active' : '');
       var radio = document.createElement('input'); radio.type = 'checkbox'; radio.checked = activeId === playlist.id; radio.setAttribute('aria-label', tr('activePlaylist') + ': ' + playlist.name); radio.addEventListener('change', function () { if (radio.checked) activeId = playlist.id; else radio.checked = true; render(); });
       var info = document.createElement('button'); info.className = 'saved-playlist-info'; info.innerHTML = '<strong></strong><span class="saved-playlist-url"></span><small></small>'; info.children[0].textContent = playlist.name || tr('untitledPlaylist'); info.children[1].textContent = playlist.url || tr('playlistUrl'); info.children[2].textContent = playlist.lastUpdated ? tr('updated') + new Date(playlist.lastUpdated).toLocaleString() : (activeId === playlist.id ? tr('activePlaylist') : tr('inactivePlaylist')); info.addEventListener('click', function () { activeId = playlist.id; editorIndex = index; showEditor(playlist); render(); });
-      var edit = document.createElement('button'); edit.className = 'playlist-edit-arrow'; edit.textContent = '›'; edit.setAttribute('aria-label', 'Редактировать ' + playlist.name); edit.addEventListener('click', function () { editorIndex = index; showEditor(playlist); });
+      var edit = document.createElement('button'); edit.className = 'playlist-edit-arrow'; edit.textContent = '›'; edit.setAttribute('aria-label', tr('playlistEditAria').replace('{name}', playlist.name)); edit.addEventListener('click', function () { editorIndex = index; showEditor(playlist); });
       row.appendChild(radio); row.appendChild(info); row.appendChild(edit); list.appendChild(row);
     });
   }
@@ -49,7 +61,7 @@
     var container = document.getElementById('playlist-editor-epg-sources'), useAll = document.getElementById('playlist-editor-all-epg').checked;
     container.innerHTML = ''; container.classList.toggle('hidden', useAll);
     var available = root.TeledenizioEPGSettings.getDraft().filter(function (source) { return source.enabled !== false && source.url; });
-    if (!available.length) { container.textContent = 'Сначала добавьте и сохраните XMLTV-источник в разделе «Программа передач».'; return; }
+    if (!available.length) { container.textContent = tr('playlistEpgNeedSource'); return; }
     available.forEach(function (source) {
       var label = document.createElement('label'); label.className = 'check-row';
       var input = document.createElement('input'); input.type = 'checkbox'; input.dataset.epgSource = source.id; input.checked = selectedIds.indexOf(source.id) >= 0;
@@ -85,5 +97,5 @@
     document.getElementById('playlist-editor-all-epg').addEventListener('change', function () { renderEpgAssignments(editorSourceIds); });
     begin();
   }
-  root.TeledenizioPlaylistSettings = { init:init, begin:begin, render:render, save:save, getDraft:function () { return draft; }, getActive:function () { return draft.find(function (item) { return item.id === activeId; }) || null; }, getActiveId:function () { return activeId; }, setActive:function (value) { activeId=value; render(); } };
+  root.TeledenizioPlaylistSettings = { init:init, begin:begin, render:render, save:save, addIfMissing:addIfMissing, getDraft:function () { return draft; }, getActive:function () { return draft.find(function (item) { return item.id === activeId; }) || null; }, getActiveId:function () { return activeId; }, setActive:function (value) { activeId=value; render(); } };
 })(window);

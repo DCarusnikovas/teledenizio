@@ -7,9 +7,9 @@ const source = fs.readFileSync(path.join(__dirname, '../tizen-app/js/core/app-co
 const start = source.indexOf('  function parseM3U(text) {');
 const end = source.indexOf('\n  function replaceWithPlaylist(text) {', start);
 if (start < 0 || end < 0) throw new Error('Could not locate parseM3U in app-controller.js');
-const createParser = new Function('window', source.slice(start, end) + '\nreturn parseM3U;');
+const createParser = new Function('window', 'tr', source.slice(start, end) + '\nreturn parseM3U;');
 function parseM3U(text, archiveType = 'auto') {
-  return createParser({ TeledenizioPlaylistSettings:{ getActive(){ return { archiveType }; } } })(text);
+  return createParser({ TeledenizioPlaylistSettings:{ getActive(){ return { archiveType }; } } }, key => key)(text);
 }
 
 test('uses EXTGRP attached after EXTINF when a playlist also has group-title channels', () => {

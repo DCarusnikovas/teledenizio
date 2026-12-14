@@ -4,19 +4,23 @@
   function reportPlayerError(component, error, details) {
     if (global.TeledenizioDiagnostics) global.TeledenizioDiagnostics.error(component, error, details || (error && error.stack) || '');
   }
+  function playerText(key) { return global.TeledenizioTranslate ? global.TeledenizioTranslate(key) : key; }
 
-  function Html5Player(video) {
+  function Html5Player(video, onFailure) {
     this.name = 'HTML5';
     this.video = video;
+    this.onFailure = onFailure;
   }
   Html5Player.prototype.play = function (url) {
+    var self = this;
     this.video.onerror = function () {
-      var mediaError = this.error, message = 'Ошибка HTML5-плеера: формат потока не поддержан или сервер отказал в доступе';
+      var mediaError = this.error, message = playerText('html5Unsupported');
       reportPlayerError('HTML5 video', message, 'MediaError code: ' + (mediaError ? mediaError.code : 'unknown') + '; networkState: ' + this.networkState);
       document.getElementById('player-status').textContent = message;
+      if (self.onFailure) self.onFailure(new Error(message));
     };
-    this.video.onplaying = function () { document.getElementById('player-status').textContent = 'Воспроизведение · HTML5'; };
-    this.video.onwaiting = function () { document.getElementById('player-status').textContent = 'Буферизация…'; };
+    this.video.onplaying = function () { document.getElementById('player-status').textContent = playerText('playerPlayingHtml5'); try { global.dispatchEvent(new CustomEvent('teledenizio:player-playing')); } catch (_) {} };
+    this.video.onwaiting = function () { document.getElementById('player-status').textContent = playerText('playerBuffering'); };
     this.video.onloadedmetadata = notifyTrackChange;
     this.video.src = url;
     return this.video.play();
@@ -42,6 +46,7 @@
   Html5Player.prototype.getTimeline = function () {
     var video = this.video, start = 0, end = Number(video && video.duration);
     if (video && video.seekable && video.seekable.length) { var last = video.seekable.length - 1; start = video.seekable.start(last); end = video.seekable.end(last); }
+    else if (!isFinite(end) || end <= 0) end = 0;
     return { start:start, end:end, position:Number(video && video.currentTime), duration:end - start };
   };
   Html5Player.prototype.seekToPosition = function (seconds) {
@@ -65,36 +70,38 @@
     return true;
   };
 
-  function HlsPlayer(video) {
+  function HlsPlayer(video, onFailure) {
     this.name = 'HLS Player';
     this.video = video;
     this.hls = null;
     this.nativeFallback = false;
+    this.onFailure = onFailure;
   }
   HlsPlayer.prototype.play = function (url) {
     var Hls = global.Hls, video = this.video, self = this;
     this.stop();
-    if (!Hls) return Promise.reject(new Error('HLS.js не загружен'));
+    if (!Hls) return Promise.reject(new Error(playerText('playerHlsMissing')));
     function bindVideoEvents() {
       video.onerror = function () {
         var error = video.error;
-        var message = 'HLS Player: браузер не смог воспроизвести поток';
+        var message = playerText('playerHlsError');
         reportPlayerError('HLS Player', message, 'MediaError code: ' + (error ? error.code : 'unknown') + '; networkState: ' + video.networkState);
         document.getElementById('player-status').textContent = message;
+        if (self.onFailure) self.onFailure(new Error(message));
       };
-      video.onplaying = function () { document.getElementById('player-status').textContent = 'Воспроизведение · HLS Player'; };
-      video.onwaiting = function () { document.getElementById('player-status').textContent = 'Буферизация · HLS Player'; };
+      video.onplaying = function () { document.getElementById('player-status').textContent = playerText('playerPlayingHls'); try { global.dispatchEvent(new CustomEvent('teledenizio:player-playing')); } catch (_) {} };
+      video.onwaiting = function () { document.getElementById('player-status').textContent = playerText('playerBufferingHls'); };
       video.onloadedmetadata = notifyTrackChange;
     }
     bindVideoEvents();
     if (!Hls.isSupported()) {
       var nativeHls = video.canPlayType && (video.canPlayType('application/vnd.apple.mpegurl') || video.canPlayType('application/x-mpegURL'));
-      if (!nativeHls) return Promise.reject(new Error('HLS Player требует Media Source Extensions или встроенную поддержку HLS'));
+      if (!nativeHls) return Promise.reject(new Error(playerText('playerHlsUnsupported')));
       this.nativeFallback = true;
       video.src = url;
       return Promise.resolve(video.play());
     }
-    try { this.hls = new Hls({ enableWorker:true, lowLatencyMode:false }); }
+    try { this.hls = new Hls({ enableWorker:true, lowLatencyMode:false, maxBufferLength:30, backBufferLength:30, maxMaxBufferLength:60 }); }
     catch (error) { return Promise.reject(error); }
     return new Promise(function (resolve, reject) {
       var settled = false;
@@ -114,6 +121,7 @@
         reportPlayerError('HLS Player', error.message, details);
         document.getElementById('player-status').textContent = error.message;
         if (!settled) { settled = true; reject(error); }
+        else if (self.onFailure) self.onFailure(error);
       });
       try { self.hls.loadSource(url); self.hls.attachMedia(video); }
       catch (error) { if (!settled) { settled = true; reject(error); } }
@@ -149,17 +157,18 @@
     return { availableBitrates:levels.map(function (level) { return Number(level.bitrate) || 0; }).filter(Boolean), currentBandwidth:levels[this.hls.currentLevel] ? Number(levels[this.hls.currentLevel].bitrate) || null : null };
   };
 
-  function AvplayPlayer(video, surface) {
+  function AvplayPlayer(video, surface, onFailure) {
     this.name = 'AVPlay';
     this.video = video;
     this.surface = surface;
+    this.onFailure = onFailure;
     this.avplay = global.webapis && global.webapis.avplay ? global.webapis.avplay : null;
     this.seekPending = false;
     this.queuedSeek = 0;
     this.seekGeneration = 0;
   }
   AvplayPlayer.prototype.play = function (url) {
-    if (!this.avplay) return Promise.reject(new Error('AVPlay недоступен в текущем браузере'));
+    if (!this.avplay) return Promise.reject(new Error(playerText('playerAvplayUnavailable')));
     try {
       var bufferSeconds = { 'very-small':4, small:6, normal:10, medium:15, large:20, 'very-large':30 }[localStorage.getItem('teledenizio.buffer') || 'normal'] || 10;
       this.avplay.open(url);
@@ -173,7 +182,7 @@
         this.avplay.setBufferingParam('PLAYER_BUFFER_FOR_RESUME', 'PLAYER_BUFFER_SIZE_IN_SECOND', bufferSeconds);
       } catch (bufferError) { reportPlayerError('AVPlay · сетевой буфер', bufferError); }
       this.updateDisplayRect();
-      this.avplay.prepareAsync(function () { global.webapis.avplay.play(); document.getElementById('player-status').textContent = 'Воспроизведение · AVPlay'; notifyTrackChange(); }, function (e) { reportPlayerError('Tizen AVPlay', e || 'Не удалось открыть поток'); document.getElementById('player-status').textContent = 'AVPlay: не удалось открыть поток'; });
+      this.avplay.prepareAsync(function () { global.webapis.avplay.play(); document.getElementById('player-status').textContent = 'AVPlay'; try { global.dispatchEvent(new CustomEvent('teledenizio:player-playing')); } catch (_) {} notifyTrackChange(); }, function (e) { reportPlayerError('Tizen AVPlay', e || playerText('playerAvplayOpenFailed')); document.getElementById('player-status').textContent = playerText('playerAvplayOpenFailed'); if (this.onFailure) this.onFailure(e instanceof Error ? e : new Error(String(e || 'AVPlay prepare failed'))); }.bind(this));
       return Promise.resolve();
     } catch (e) { return Promise.reject(e); }
   };
@@ -285,23 +294,74 @@
   };
 
   global.PlayerManager = function (video, surface) {
-    this.players = { HTML5: new Html5Player(video), AVPlay: new AvplayPlayer(video, surface), HLS: new HlsPlayer(video) };
+    var self = this;
+    this.retryTimer = null; this.retryCount = 0; this.retryGeneration = 0; this.currentUrl = '';
+    if (global.addEventListener) global.addEventListener('teledenizio:player-playing', function () { self._cancelReconnect(false); });
+    this.players = { HTML5: new Html5Player(video, function (e) { self._scheduleReconnect(e); }), AVPlay: new AvplayPlayer(video, surface, function (e) { self._scheduleReconnect(e); }), HLS: new HlsPlayer(video, function (e) { self._scheduleReconnect(e); }) };
     this.mode = 'HTML5';
     this.contentKind = 'live';
   };
+  var LIVE_EDGE_GUARD_SECONDS = 3;
+  global.PlayerManager.prototype._cancelReconnect = function (clearUrl) { this.retryGeneration++; if (this.retryTimer) { clearTimeout(this.retryTimer); this.retryTimer = null; } this.retryCount = 0; if (clearUrl) this.currentUrl = ''; };
+  global.PlayerManager.prototype._scheduleReconnect = function (error) {
+    if (!this.currentUrl || this.retryTimer) return;
+    if (error && error.name === 'NotAllowedError') {
+      this._cancelReconnect(false);
+      document.getElementById('player-status').textContent = playerText('playbackNeedsInteraction');
+      return;
+    }
+    var attempts = Math.max(1, Math.min(100, Number(localStorage.getItem('teledenizio.reconnectAttempts')) || 5));
+    var interval = Math.max(1, Math.min(60, Number(localStorage.getItem('teledenizio.reconnectInterval')) || 5));
+    if (this.retryCount >= attempts) { document.getElementById('player-status').textContent = playerText('reconnectFailedStatus').replace('{count}', attempts); reportPlayerError('Переподключение', error, 'Исчерпаны попытки переподключения'); this._cancelReconnect(true); return; }
+    var self = this, generation = this.retryGeneration, nextAttempt = this.retryCount + 1;
+    document.getElementById('player-status').textContent = playerText('reconnectingStatus').replace('{attempt}', nextAttempt).replace('{total}', attempts);
+    this.retryTimer = setTimeout(function () {
+      self.retryTimer = null;
+      if (generation !== self.retryGeneration || !self.currentUrl) return;
+      self.retryCount++;
+      var url = self.currentUrl;
+      try {
+        var result = self.players[self.mode].play(url);
+        if (result && typeof result.catch === 'function') result.catch(function (retryError) { self._scheduleReconnect(retryError); });
+      } catch (retryError) { self._scheduleReconnect(retryError); }
+    }, interval * 1000);
+  };
   global.PlayerManager.prototype.setMode = function (mode) { if (this.players[mode] && this.mode !== mode) { this.stop(); this.mode = mode; } };
-  global.PlayerManager.prototype.play = function (url) { return this.players[this.mode].play(url); };
+  global.PlayerManager.prototype.play = function (url) { this._cancelReconnect(false); this.currentUrl = url; var self = this; try { var result = this.players[this.mode].play(url); return result && typeof result.catch === 'function' ? result.catch(function (error) { reportPlayerError('Плеер · ' + self.mode, error); self._scheduleReconnect(error); }) : result; } catch (error) { reportPlayerError('Плеер · ' + self.mode, error); this._scheduleReconnect(error); return Promise.resolve(); } };
   global.PlayerManager.prototype.updateDisplayRect = function () { if (this.players.AVPlay) this.players.AVPlay.updateDisplayRect(); };
-  global.PlayerManager.prototype.stop = function () { this.players[this.mode].stop(); };
+  global.PlayerManager.prototype.stop = function () { this._cancelReconnect(true); this.players[this.mode].stop(); };
   global.PlayerManager.prototype.pause = function () { this.players[this.mode].pause(); };
   global.PlayerManager.prototype.resume = function () { return this.players[this.mode].resume(); };
   global.PlayerManager.prototype.isPaused = function () { return this.players[this.mode].isPaused(); };
-  global.PlayerManager.prototype.seekBy = function (seconds) { return this.players[this.mode].seekBy ? this.players[this.mode].seekBy(seconds) : false; };
+  global.PlayerManager.prototype.seekBy = function (seconds) {
+    var amount = Number(seconds), player = this.players[this.mode];
+    if (!player.seekBy || !isFinite(amount)) return false;
+    if (this.contentKind === 'live' && amount > 0) {
+      var timeline = player.getTimeline ? player.getTimeline() : null;
+      var start = Number(timeline && timeline.start) || 0, end = Number(timeline && timeline.end), position = Number(timeline && timeline.position);
+      var safeLiveEdge = end - LIVE_EDGE_GUARD_SECONDS;
+      if (!isFinite(end) || !isFinite(position) || safeLiveEdge <= start || position >= safeLiveEdge) return false;
+      amount = Math.min(amount, safeLiveEdge - position);
+      if (amount <= 0) return false;
+    }
+    return player.seekBy(amount);
+  };
   global.PlayerManager.prototype.getTimeline = function () { return this.players[this.mode].getTimeline ? this.players[this.mode].getTimeline() : { start:0, end:0, position:0, duration:0 }; };
-  global.PlayerManager.prototype.seekToPosition = function (seconds) { return this.players[this.mode].seekToPosition ? this.players[this.mode].seekToPosition(seconds) : false; };
+  global.PlayerManager.prototype.seekToPosition = function (seconds) {
+    var player = this.players[this.mode], target = Number(seconds);
+    if (!player.seekToPosition || !isFinite(target)) return false;
+    if (this.contentKind === 'live') {
+      var timeline = player.getTimeline ? player.getTimeline() : null;
+      var start = Number(timeline && timeline.start) || 0, end = Number(timeline && timeline.end), position = Number(timeline && timeline.position);
+      var safeLiveEdge = end - LIVE_EDGE_GUARD_SECONDS;
+      if (!isFinite(end) || !isFinite(position) || safeLiveEdge <= start) return false;
+      if (target > position) target = Math.min(target, safeLiveEdge);
+    }
+    return player.seekToPosition(target);
+  };
   global.PlayerManager.prototype.getAudioTracks = function () { return this.players[this.mode].getAudioTracks ? this.players[this.mode].getAudioTracks() : []; };
   global.PlayerManager.prototype.selectAudioTrack = function (index) { return this.players[this.mode].selectAudioTrack ? this.players[this.mode].selectAudioTrack(index) : false; };
   global.PlayerManager.prototype.getQualityInfo = function () { return this.players[this.mode].getQualityInfo ? this.players[this.mode].getQualityInfo() : { availableBitrates:[], currentBandwidth:null }; };
-  global.PlayerManager.prototype.setContentKind = function (kind) { this.contentKind = kind === 'archive' ? 'archive' : 'live'; };
+  global.PlayerManager.prototype.setContentKind = function (kind) { this.contentKind = kind === 'archive' || kind === 'vod' ? kind : 'live'; };
   global.PlayerManager.prototype.getContentKind = function () { return this.contentKind; };
 })(window);
