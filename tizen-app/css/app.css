@@ -140,8 +140,6 @@ h2 { margin-top:6px; font-size:22px; }
 .video-transport-button:focus { outline:3px solid var(--focus); outline-offset:2px; background:#1b3c67; }
 .live-seek-setting { margin-top:26px; }
 video { width:100%; height:100%; object-fit:contain; background:#030405; }
-.empty-player { position:absolute; display:grid; place-items:center; gap:12px; color:#bec5d7; text-align:center; }
-.empty-player small { color:var(--muted); }
 .play-mark { width:62px; height:62px; display:grid; place-items:center; border-radius:50%; background:var(--accent); font-size:22px; }
 .avplay-surface { position:absolute; inset:0; display:grid; place-items:center; color:var(--muted); }
 .hidden { display:none !important; }

@@ -38,8 +38,9 @@
     var playlistKey = playlistStatus === 'added' ? 'templatePlaylistAdded' : 'templatePlaylistExists';
     var mediaKey = mediaStatus === 'added' ? 'templateMediaAdded' : mediaStatus === 'duplicate' ? 'templateMediaExists' : mediaStatus === 'conflict' ? 'templateMediaConflict' : mediaStatus === 'invalid' ? 'templateInvalidKey' : 'templateMediaSaveFailed';
     status.textContent = tr(playlistKey) + ' ' + tr(mediaKey);
-    if (playlistStatus === 'added') root.dispatchEvent(new CustomEvent('teledenizio:playlist-template-added', { detail:{ url:built.playlist } }));
     keyInput.value = '';
+    if ((playlistStatus === 'added' || playlistStatus === 'duplicate') && (mediaStatus === 'added' || mediaStatus === 'duplicate')) closeModal('playlist-template-modal', 'add-playlist-template');
+    if (playlistStatus === 'added') root.dispatchEvent(new CustomEvent('teledenizio:playlist-template-added', { detail:{ url:built.playlist } }));
   }
   function addEpgTemplate() {
     var id = document.getElementById('epg-template-provider').value, item = urls.epg[id], status = document.getElementById('epg-template-status');

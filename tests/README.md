@@ -20,6 +20,7 @@ The suite uses Node's built-in test runner and has no third-party dependencies. 
 - Current real TV Guide entries select Live TV without requiring archive metadata; synthetic and upcoming entries retain their distinct handling.
 - Channel Up/Down remote keys switch inside the current filtered list (group, favorites, or recent) in windowed and fullscreen playback, while Rewind/Fast Forward use the selected step. Remote Stop toggles Play/Pause, and the visible Stop control is absent.
 - Samsung media-key registration covers Play/Pause, Stop and seek keys; dedicated Play and Pause keys resume/pause directly, and Play starts the selected channel when the player was stopped.
+- Successful Sharavoz template addition closes the dialog and restores focus; invalid/conflicting additions keep the dialog open to display the reason. The empty-player instructional overlay is absent.
 - Full data reset shows a topmost progress indicator, clears app storage even if player shutdown throws, reloads into Favorites, then shows a translated success dialog. Later launches default to Recent.
 - Reset confirmation supports directional remote focus between Cancel and Delete; OK activates the focused choice.
 - All text fields share one edit-mode rule: while editing, printable keys, deletion and horizontal cursor movement pass through to the native browser/TV keyboard before modal navigation handlers can consume them.
