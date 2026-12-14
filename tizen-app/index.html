@@ -10,6 +10,7 @@
   <script src="js/i18n/lt.js"></script>
   <script src="js/i18n/lv.js"></script>
   <script src="js/i18n/ro.js"></script>
+  <script src="js/i18n/platform.js"></script>
 </head>
 <body>
   <main id="app" tabindex="0">
@@ -257,6 +258,7 @@
         <div id="settings-pane-diagnostics" class="settings-pane hidden">
           <div class="section-head"><div><div class="eyebrow">TELEDENIZIO</div><h1 data-i18n="diagnostics">Консоль ошибок</h1></div><button id="clear-diagnostics" class="ghost" data-i18n="clearErrors">Очистить</button></div>
           <p class="modal-message" data-i18n="diagnosticsDescription">Журнал хранится только на этом телевизоре. Повторяющиеся ошибки сгруппированы.</p>
+          <p id="runtime-diagnostics" class="diagnostics-summary"></p>
           <p id="diagnostics-summary" class="diagnostics-summary"></p>
           <div id="diagnostics-list" class="diagnostics-list" role="log" aria-live="polite"></div>
           <section id="diagnostics-detail" class="diagnostics-detail"><h2 id="diagnostics-detail-title" data-i18n="selectDiagnostic">Выберите запись, чтобы посмотреть детали</h2><pre id="diagnostics-detail-text"></pre></section>
@@ -373,6 +375,7 @@
   <script src="js/core/startup-screen.js"></script>
   <script src="js/player/fullscreen-clock.js"></script>
   <script src="js/player/vendor/hls.min.js"></script>
+  <script src="js/platform/runtime.js"></script>
   <script src="js/player/player.js"></script>
   <script src="js/epg/xmltv-stream.js"></script>
   <script src="js/epg/channel-scope.js"></script>

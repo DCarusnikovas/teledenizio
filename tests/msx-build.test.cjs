@@ -1,0 +1,37 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+
+const root = path.resolve(__dirname, '..');
+const output = path.join(root, 'build', 'msx');
+
+test('MSX build emits a valid Start Object and a Content Root that launches the site', () => {
+  const built = spawnSync(process.execPath, [path.join(root, 'scripts', 'build-msx.cjs')], {
+    cwd:root,
+    encoding:'utf8',
+    env:Object.assign({}, process.env, { MSX_BASE_URL:'https://demo.pages.dev' })
+  });
+  assert.equal(built.status, 0, built.stderr);
+  const start = JSON.parse(fs.readFileSync(path.join(output, 'msx', 'start.json'), 'utf8'));
+  const launch = JSON.parse(fs.readFileSync(path.join(output, 'msx', 'launch.json'), 'utf8'));
+  assert.deepEqual(Object.keys(start).sort(), ['name', 'parameter', 'version']);
+  assert.equal(start.parameter, 'content:https://demo.pages.dev/msx/launch.json');
+  assert.equal(launch.type, 'list');
+  assert.equal(launch.action, 'link:https://demo.pages.dev/?msx=1');
+  assert.equal(fs.readFileSync(path.join(output, '_headers'), 'utf8').includes('Access-Control-Allow-Origin: *'), true);
+  assert.equal(fs.existsSync(path.join(output, 'sw.js')), true);
+  assert.equal(fs.existsSync(path.join(output, 'index.html')), true);
+});
+
+test('MSX build refuses a non-origin or non-HTTPS base URL', () => {
+  for (const base of ['http://demo.pages.dev', 'https://demo.pages.dev/app']) {
+    const built = spawnSync(process.execPath, [path.join(root, 'scripts', 'build-msx.cjs')], {
+      cwd:root,
+      encoding:'utf8',
+      env:Object.assign({}, process.env, { MSX_BASE_URL:base })
+    });
+    assert.notEqual(built.status, 0, `Unexpectedly accepted ${base}`);
+  }
+});

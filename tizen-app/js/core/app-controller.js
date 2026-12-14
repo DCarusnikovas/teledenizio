@@ -362,6 +362,8 @@
     if (!module || !list) return;
     var focusedId = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.diagnosticId : '', entries = module.all();
     document.getElementById('diagnostics-summary').textContent = tr('diagnosticsSummary').replace('{count}', entries.length);
+    var runtimeInfo = window.TeledenizioPlatform && window.TeledenizioPlatform.getInfo();
+    if (runtimeInfo) document.getElementById('runtime-diagnostics').textContent = tr('runtimeInfo').replace('{platform}', runtimeInfo.platform).replace('{msx}', runtimeInfo.msxLaunch ? tr('runtimeYes') : tr('runtimeNo')).replace('{apis}', runtimeInfo.detectedApis.join(', ') || tr('runtimeNone')).replace('{hls}', runtimeInfo.nativeHls ? tr('runtimeYes') : tr('runtimeNo')).replace('{mse}', runtimeInfo.mediaSourceExtensions ? tr('runtimeYes') : tr('runtimeNo')).replace('{hlsjs}', runtimeInfo.hlsJs ? tr('runtimeYes') : tr('runtimeNo'));
     list.innerHTML = '';
     if (!entries.length) {
       var empty = document.createElement('p'); empty.className = 'diagnostics-empty'; empty.textContent = tr('noDiagnostics'); list.appendChild(empty);

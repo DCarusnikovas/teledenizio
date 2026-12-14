@@ -1,11 +1,37 @@
-# Media Station X deployment
+# Media Station X and Cloudflare Pages
 
-The MSX build packages the existing web application as a static site; it does not duplicate the IPTV UI or playback logic. `npm run build:msx` writes the deployable site to `build/msx` and generates `msx/start.json` for the project Pages URL.
+## MSX setup
 
-Once the `DCarusnikovas/teledenizio` repository exists and GitHub Pages is enabled with **GitHub Actions** as its source, pushing to `main` deploys the site. The initial Start Parameter will be:
+The MSX entry point uses the documented Start Object at `/msx/start.json`. That object loads `/msx/launch.json`; MSX runs its Content Root start action and opens the existing Teledenizio web UI in the MSX in-app browser. Set up this host in MSX and enable the security lock:
 
-`https://dcarusnikovas.github.io/teledenizio/msx/start.json`
+`teledenizio-msx.pages.dev`
 
-In Media Station X, set up that HTTPS URL and enable its security lock. The Start Object opens the existing app URL. The Tizen AVPlay API will not be assumed available to the remotely hosted HTML page; playback initially uses the app's HTML5/HLS selection and remains subject to each IPTV provider's browser CORS and media-format behavior.
+MSX appends `/msx/start.json` itself. For direct URL testing, the full address is `https://teledenizio-msx.pages.dev/msx/start.json`.
 
-The build only copies `tizen-app/index.html`, `icon.png`, `assets/`, `css/`, and `js/`. It does not package local playlists, XMLTV files, browser storage, logs, or settings. GitHub Pages is public hosting; do not commit provider access keys or personal playlist URLs.
+## Platform and playback scope
+
+MSX opens the same HTML/CSS/JavaScript UI as the browser build. The in-app link does not provide the app with MSX's internal player bridge. The app therefore uses its browser HTML5 playback and its bundled HLS.js fallback when the device supports Media Source Extensions. MSX has a documented native Tizen player for content managed by MSX, but that player is not exposed as a general JavaScript API to an arbitrary linked website. Samsung AVPlay remains part of the installed Tizen app and is not required by this MSX build. LG webOS playback is subject to the web engine's supported codecs, HLS implementation, provider CORS and HTTPS rules.
+
+The diagnostics page reports detected platform APIs, MSX launch marker, native HLS and MSE/HLS.js capability. Device user-agent information is only a fallback hint; API availability is feature-detected. Test LG and other TV models in person before treating playback compatibility as confirmed.
+
+The generated service worker caches only the same-origin application shell (HTML, scripts, styles, icons and static assets). It does not cache playlists, XMLTV, streams, provider credentials or user data. It requires a first online launch in a browser that supports service workers. MSX still needs to fetch its Start Object when launching, so this does not guarantee a fully offline MSX cold start.
+
+## Build and local validation
+
+```powershell
+npm test
+npm run build:msx
+```
+
+The deployable static site is `build/msx`. To use another Pages project, set `MSX_BASE_URL` to its HTTPS origin before building. The build rejects URL paths so generated references stay rooted correctly.
+
+## Cloudflare Pages deployment
+
+The repository workflow targets a separate Pages project named `teledenizio-msx`; it does not edit existing Cloudflare domains or configure paid products. It always builds and tests. Deployment is skipped until these repository Actions secrets are configured:
+
+- `CLOUDFLARE_API_TOKEN`: scoped to Pages project create/deploy access.
+- `CLOUDFLARE_ACCOUNT_ID`: the account that owns the new Pages project.
+
+Create the free Pages project `teledenizio-msx` once, then add those two secrets in the GitHub repository's Actions secrets. A push to `main` or manual workflow run builds, tests and deploys the site once the secrets exist. No credentials belong in source files or the generated bundle. The local Claude credential is unrelated and must not be used for Cloudflare.
+
+Cloudflare Pages is static hosting; it cannot bypass provider CORS, authenticate streams on the server's behalf, or proxy HTTP-only media to an HTTPS page. No provider URLs, tokens, settings or local data are included in the deployed artifact.
