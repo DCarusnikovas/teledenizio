@@ -11,15 +11,15 @@ test('MSX build emits a valid Start Object and a Content Root that launches the 
   const built = spawnSync(process.execPath, [path.join(root, 'scripts', 'build-msx.cjs')], {
     cwd:root,
     encoding:'utf8',
-    env:Object.assign({}, process.env, { MSX_BASE_URL:'https://demo.pages.dev' })
+    env:Object.assign({}, process.env, { MSX_BASE_URL:'https://demo.invalid' })
   });
   assert.equal(built.status, 0, built.stderr);
   const start = JSON.parse(fs.readFileSync(path.join(output, 'msx', 'start.json'), 'utf8'));
   const launch = JSON.parse(fs.readFileSync(path.join(output, 'msx', 'launch.json'), 'utf8'));
   assert.deepEqual(Object.keys(start).sort(), ['name', 'parameter', 'version']);
-  assert.equal(start.parameter, 'content:https://demo.pages.dev/msx/launch.json');
+  assert.equal(start.parameter, 'content:https://demo.invalid/msx/launch.json');
   assert.equal(launch.type, 'list');
-  assert.equal(launch.action, 'link:https://demo.pages.dev/?msx=1');
+  assert.equal(launch.action, 'link:https://demo.invalid/?msx=1');
   const headers = fs.readFileSync(path.join(output, '_headers'), 'utf8');
   assert.match(headers, /Access-Control-Allow-Origin: \*/);
   assert.match(headers, /Cache-Control: no-store/);
@@ -31,7 +31,7 @@ test('MSX build emits a valid Start Object and a Content Root that launches the 
 });
 
 test('MSX build refuses a non-origin or non-HTTPS base URL', () => {
-  for (const base of ['http://demo.pages.dev', 'https://demo.pages.dev/app']) {
+  for (const base of ['http://demo.invalid', 'https://demo.invalid/app']) {
     const built = spawnSync(process.execPath, [path.join(root, 'scripts', 'build-msx.cjs')], {
       cwd:root,
       encoding:'utf8',
@@ -39,4 +39,12 @@ test('MSX build refuses a non-origin or non-HTTPS base URL', () => {
     });
     assert.notEqual(built.status, 0, `Unexpectedly accepted ${base}`);
   }
+});
+
+test('MSX build requires a deployment origin from the environment', () => {
+  const environment = Object.assign({}, process.env);
+  delete environment.MSX_BASE_URL;
+  const built = spawnSync(process.execPath, [path.join(root, 'scripts', 'build-msx.cjs')], { cwd:root, encoding:'utf8', env:environment });
+  assert.notEqual(built.status, 0);
+  assert.match(built.stderr, /Set MSX_BASE_URL/);
 });

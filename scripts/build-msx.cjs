@@ -5,9 +5,9 @@ const root = path.resolve(__dirname, '..');
 const source = path.join(root, 'tizen-app');
 const output = path.join(root, 'build', 'msx');
 const packageInfo = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-const baseUrl = String(process.env.MSX_BASE_URL || 'https://teledenizio-msx.pages.dev').replace(/\/+$/, '');
+const baseUrl = String(process.env.MSX_BASE_URL || '').replace(/\/+$/, '');
 
-if (!/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(baseUrl)) throw new Error('MSX_BASE_URL must be an HTTPS origin without a path.');
+if (!/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(baseUrl)) throw new Error('Set MSX_BASE_URL to the HTTPS origin used for this build.');
 
 fs.rmSync(output, { recursive:true, force:true });
 fs.mkdirSync(output, { recursive:true });
