@@ -42,6 +42,8 @@ In 0.7.0, Favorites/Recently watched preserve the current catalog as a return po
 
 Local regression tests are in `tests/` and run with `npm test`; see `tests/README.md` for scope and device-test limits. OTTPlayer's public workflow and its relevance to Teledenizio are summarized in `docs/OTTPLAYER_REFERENCE_ANALYSIS.md`.
 
+All text-like controls use `core/remote-controls.js` for the same navigation/edit lifecycle. When changing a field or adding a modal, extend the shared-input test that enumerates text fields in `index.html`; also ensure the active-input key path returns before modal-specific key handlers. Unit tests cover the app's input wiring, while native Samsung keyboard behavior still needs a TV check.
+
 ## EPG matching (0.4.13)
 
 Matching mode is stored in `teledenizio.epgMatchMode` and selected in the Guide settings pane. Modes are `auto`, `tvg-id`, `exact-name`, `normalized-name`, and `name-hd-sd`:
