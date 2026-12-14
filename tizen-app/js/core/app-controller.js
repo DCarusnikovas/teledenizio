@@ -13,6 +13,7 @@
   if (startupPending) window.TeledenizioStartupScreen.show(); else window.TeledenizioStartupScreen.hide();
   var state = { group:'recent', index:0, filtered:channels.slice(), screen:'groups', programmeIndex:0 };
   var settingsDraft = {};
+  var lastSettingsPane = 'playlists', settingsPaneFocus = Object.create(null);
   var currentChannel = null;
   var suppressChannelPreview = false;
   var guideChannel = null;
@@ -393,9 +394,13 @@
       var parsed = parseM3U(text);
       if (!parsed.length) throw new Error(tr('playlistNoChannels'));
       channels = parsed;
+      var archiveCounts = Object.create(null), archiveChannels = 0;
+      parsed.forEach(function (channel) { var days = Number(channel.catchupDays) || 0; if (days > 0) { archiveChannels++; archiveCounts[days] = (archiveCounts[days] || 0) + 1; } });
+      var archiveDepthSummary = Object.keys(archiveCounts).sort(function (a, b) { return Number(a) - Number(b); }).map(function (days) { return days + 'd: ' + archiveCounts[days]; }).join(', ') || '0';
+      if (window.TeledenizioDiagnostics) window.TeledenizioDiagnostics.record('info', tr('diagPlaylist'), tr('playlistArchiveMetadataLoaded').replace('{channels}', archiveChannels).replace('{total}', parsed.length).replace('{depths}', archiveDepthSummary));
       startupPending = false; window.TeledenizioStartupScreen.hide();
       localStorage.setItem('teledenizio.channels', JSON.stringify(channels));
-      localStorage.setItem('teledenizio.playlistParserRevision', '4');
+      localStorage.setItem('teledenizio.playlistParserRevision', '6');
       var activePlaylist = window.TeledenizioPlaylistSettings && window.TeledenizioPlaylistSettings.getActive();
       if (activePlaylist) { activePlaylist.epgUrl = parsed.epgUrl || ''; activePlaylist.lastUpdated = Date.now(); window.TeledenizioPlaylistSettings.save(); }
       if (parsed.epgUrl) localStorage.setItem('teledenizio.epgUrl', parsed.epgUrl);
@@ -500,10 +505,7 @@
     renderGroupVisibility();
     renderParentalSettings();
     document.getElementById('settings-modal').classList.remove('hidden');
-    document.querySelectorAll('.settings-nav-item').forEach(function (item, i) { item.classList.toggle('active', i === 0); });
-    document.querySelectorAll('.settings-pane').forEach(function (pane, i) { pane.classList.toggle('hidden', i !== 0); });
-    document.getElementById('save-settings').disabled = false;
-    document.querySelector('.settings-nav-item').focus();
+    showSettingsPane(lastSettingsPane, false);
   }
 
   function closeSettings() { setParentalSettingsUnlocked(false); hiddenGroupsDraft = null; hiddenGroupsDraftScope = ''; window.TeledenizioChannelVisibility.cancel(); window.TeledenizioParentalControl.cancel(); window.TeledenizioMediaLibrary.cancelSettings(); document.getElementById('settings-modal').classList.add('hidden'); focusWorkspaceSelection(); }
@@ -667,8 +669,11 @@
   });
   function moveGroup(delta) { var groups = Array.prototype.slice.call(document.querySelectorAll('.group')), current = groups.indexOf(document.activeElement), next = current + delta; if (next >= 0 && next < groups.length) groups[next].focus(); else if (delta < 0) focusSettings(); }
   function showSettingsPane(target, focusSidebar) {
+    var previousPane = document.querySelector('.settings-pane:not(.hidden)');
+    if (previousPane) rememberSettingsPaneFocus(previousPane);
     var leavingParental = !document.getElementById('settings-pane-parental').classList.contains('hidden') && target !== 'parental';
     if (leavingParental) setParentalSettingsUnlocked(false);
+    lastSettingsPane = target;
     document.querySelectorAll('.settings-nav-item').forEach(function (nav) { nav.classList.toggle('active', nav.dataset.settings === target); });
     document.querySelectorAll('.settings-pane').forEach(function (pane) { pane.classList.toggle('hidden', pane.id !== 'settings-pane-' + target); });
     if (target === 'guide') { updateEpgProgressUI(); window.TeledenizioEPGSettings.syncStatus(); }
@@ -677,7 +682,18 @@
     else document.getElementById('save-settings').disabled = false;
     if (target === 'diagnostics') renderDiagnostics();
     if (focusSidebar) { var navItem = document.querySelector('.settings-nav-item[data-settings="' + target + '"]'); if (navItem) navItem.focus(); }
-    else { var pane = document.getElementById('settings-pane-' + target), controls = pane ? Array.prototype.slice.call(pane.querySelectorAll('input:not([type="hidden"]),select,button,textarea,[tabindex]')) : [], first = controls.filter(function (control) { return !control.disabled && control.tabIndex >= 0 && !control.classList.contains('hidden') && !(control.parentElement && control.parentElement.closest('.hidden')); })[0]; if (first) first.focus(); }
+    else focusSettingsPane(target);
+  }
+  function settingsPaneControls(pane) { return pane ? Array.prototype.slice.call(pane.querySelectorAll('input:not([type="hidden"]),select,button,textarea,[tabindex]')).filter(function (control) { return !control.disabled && control.tabIndex >= 0 && !control.classList.contains('hidden') && !(control.parentElement && control.parentElement.closest('.hidden')); }) : []; }
+  function rememberSettingsPaneFocus(pane) {
+    if (!pane || !pane.contains(document.activeElement)) return;
+    var controls = settingsPaneControls(pane), active = document.activeElement;
+    settingsPaneFocus[pane.id.replace('settings-pane-', '')] = { id:active.id || '', index:controls.indexOf(active) };
+  }
+  function focusSettingsPane(target) {
+    var pane = document.getElementById('settings-pane-' + target), controls = settingsPaneControls(pane), saved = settingsPaneFocus[target], targetControl = null;
+    if (saved) targetControl = controls.filter(function (control) { return control.id && control.id === saved.id; })[0] || controls[saved.index];
+    (targetControl || controls[0] || document.querySelector('.settings-nav-item[data-settings="' + target + '"]') || document.getElementById('save-settings')).focus();
   }
   function showExitDialog() { document.getElementById('exit-modal').classList.remove('hidden'); document.getElementById('cancel-exit').focus(); }
   function hideExitDialog() { document.getElementById('exit-modal').classList.add('hidden'); document.getElementById('app').focus(); }
@@ -1335,7 +1351,7 @@
       if (!document.getElementById('exit-modal').classList.contains('hidden')) { var exitButtons = [document.getElementById('cancel-exit'), document.getElementById('confirm-exit')], exitIndex = exitButtons.indexOf(document.activeElement); if (key === 'Back' || key === 'Escape' || key === 'XF86Back' || code === 10009) { hideExitDialog(); } else if (exitIndex > -1 && (key === 'ArrowLeft' || key === 'ArrowUp')) { exitButtons[Math.max(0, exitIndex - 1)].focus(); } else if (exitIndex > -1 && (key === 'ArrowRight' || key === 'ArrowDown')) { exitButtons[Math.min(exitButtons.length - 1, exitIndex + 1)].focus(); } event.preventDefault(); return; }
       if (!document.getElementById('settings-modal').classList.contains('hidden')) {
         var currentSettingsPane = document.querySelector('.settings-pane:not(.hidden)');
-        if (currentSettingsPane && currentSettingsPane.id !== 'settings-pane-playlists') showSettingsPane('playlists', true);
+        if (currentSettingsPane && !document.querySelector('.settings-nav-item:focus')) showSettingsPane(currentSettingsPane.id.replace('settings-pane-', ''), true);
         else closeSettings();
         event.preventDefault(); return;
       }
@@ -1353,6 +1369,10 @@
     if (!document.getElementById('settings-modal').classList.contains('hidden')) {
       var active = document.activeElement;
       var activeEditor = !epgEditor.classList.contains('hidden') ? epgEditor : (!playlistEditor.classList.contains('hidden') ? playlistEditor : null);
+      var focusedSettingsNav = active && active.classList && active.classList.contains('settings-nav-item');
+      var focusedSettingsPane = active && active.closest && active.closest('.settings-pane:not(.hidden)');
+      if (!activeEditor && key === 'ArrowRight' && focusedSettingsNav) { showSettingsPane(active.dataset.settings, false); event.preventDefault(); return; }
+      if (!activeEditor && key === 'ArrowLeft' && focusedSettingsPane && !(remoteControls.isEditing(active) && remoteControls.isTextInput(active))) { showSettingsPane(focusedSettingsPane.id.replace('settings-pane-', ''), true); event.preventDefault(); return; }
       if (activeEditor && activeEditor.contains(active)) {
         if (active && active.tagName === 'SELECT' && key === 'Enter') { openChoice(active); event.preventDefault(); return; }
         if (active && active.type === 'checkbox' && key === 'Enter') { active.checked = !active.checked; active.dispatchEvent(new Event('change', { bubbles:true })); event.preventDefault(); return; }

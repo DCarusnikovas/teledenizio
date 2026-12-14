@@ -46,6 +46,7 @@ These are local logic and package-structure tests. They do not prove playback su
 - Sharavoz templates and `link-pile.ch/iptv/p/` playlists select Flussonic while archive depth stays channel-specific from M3U metadata such as `timeshift="6"`; a parser revision refreshes cached channel metadata after migration.
 - Archive-depth behavior verifies playlist metadata is the default, with a manually entered global value (for example six days) overriding per-channel metadata.
 - Leaving Settings or dismissing the post-reset success notice restores focus to the selected channel or current group, avoiding an extra Back press.
+- Settings navigation moves horizontally between the sidebar and the active pane, retains the selected pane across opens, and restores the last focused control. Playlist refresh diagnostics report archive marker counts from M3U independently of EPG.
 - Home/refresh behavior keeps the active playing channel and group; without active playback it selects Recent and focuses the latest saved channel when available. A guide with 1–11 programmes settles for five seconds before rendering; a guide with zero programmes renders immediately.
 - In playlist and EPG editor dialogs, Down moves focus to Save when the last editable field has no next geometric focus target.
 - Saving archive mode/duration triggers a playlist reparse; an EPG match with zero programme records clears stale guide cache immediately.

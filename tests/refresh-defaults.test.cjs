@@ -81,6 +81,23 @@ test('closing settings restores focus to the selected channel or the active grou
   assert.match(controller, /reset-success-ok'\)\.addEventListener\('click',[\s\S]*?focusWorkspaceSelection\(\)/);
 });
 
+test('settings left/right navigation keeps the current pane and remembered control across visits', () => {
+  assert.match(controller, /var lastSettingsPane = 'playlists', settingsPaneFocus/);
+  assert.match(controller, /showSettingsPane\(lastSettingsPane, false\)/);
+  assert.match(controller, /function rememberSettingsPaneFocus\(pane\)/);
+  assert.match(controller, /function focusSettingsPane\(target\)/);
+  assert.match(controller, /key === 'ArrowRight' && focusedSettingsNav[\s\S]*?showSettingsPane\(active\.dataset\.settings, false\)/);
+  assert.match(controller, /key === 'ArrowLeft' && focusedSettingsPane[\s\S]*?showSettingsPane\(focusedSettingsPane\.id\.replace\('settings-pane-', ''\), true\)/);
+  assert.match(controller, /currentSettingsPane[\s\S]*?showSettingsPane\(currentSettingsPane\.id\.replace\('settings-pane-', ''\), true\)/);
+});
+
+test('playlist refresh stores the current parser revision after parsing M3U metadata', () => {
+  assert.match(controller, /setItem\('teledenizio\.playlistParserRevision', '6'\)/);
+  assert.match(controller, /var archiveCounts = Object\.create\(null\), archiveChannels = 0/);
+  assert.match(controller, /playlistArchiveMetadataLoaded/);
+  assert.match(controller, /archive\.textContent = '◷'/);
+});
+
 test('channel and EPG refresh keep active playback, otherwise select the recent group and last recent item', () => {
   assert.match(controller, /manager\.currentUrl && currentChannel \? \{ identity:lastChannelIdentity\(currentChannel\)/);
   assert.match(controller, /function selectRecentView\(\)/);

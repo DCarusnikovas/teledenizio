@@ -871,3 +871,7 @@ The Samsung log showed that Sharavoz EPG downloaded successfully, then channel m
 # Update 0.7.14 — playlist archive flags and focus return
 
 Sharavoz continues to use Flussonic for catch-up URL generation. The app now uses each channel's playlist archive metadata to decide archive depth and show the clock icon; EPG data does not determine archive availability. A manually configured global archive duration still overrides playlist values. Removed the earlier forced six-day default and migrated cached channel metadata. Closing Settings restores focus to the selected channel/group; dismissing reset success focuses the clean start group. `npm test`: 129 passed. Details: [0.7.14 notes](OPEN_ITEMS_0.7.14.md).
+
+# Update 0.7.15 — playlist archive diagnostics and settings navigation
+
+Playlist refresh now records how many channel entries contain archive metadata and their day values, so the TV error console can distinguish missing provider flags from a parse failure before EPG is configured. The normal channel clock remains based only on M3U metadata or a manually selected global duration. Fixed the parser revision written after playlist loads. Settings arrows now move between sidebar and pane, preserve pane/control focus across Back and reopen. `npm test`: 131 passed. Samsung verification is pending. Details: [0.7.15 notes](OPEN_ITEMS_0.7.15.md).
