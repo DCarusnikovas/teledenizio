@@ -56,8 +56,8 @@ test('Sharavoz defaults to Flussonic method while archive depth stays per channe
 });
 
 test('archive parser revision triggers one channel refresh after per-channel archive metadata changes', () => {
-  assert.match(controller, /playlistParserRevision'\) !== '6'/);
-  assert.match(controller, /setItem\('teledenizio\.playlistParserRevision', '6'\)/);
+  assert.match(controller, /playlistParserRevision'\) !== '7'/);
+  assert.match(controller, /setItem\('teledenizio\.playlistParserRevision', '7'\)/);
   const playlistSettings = fs.readFileSync(path.join(root, 'tizen-app/js/settings/playlist-settings.js'), 'utf8');
   assert.doesNotMatch(playlistSettings, /archiveType === 'flussonic' && !archiveDays\) archiveDays = 6/);
 });
@@ -92,10 +92,27 @@ test('settings left/right navigation keeps the current pane and remembered contr
 });
 
 test('playlist refresh stores the current parser revision after parsing M3U metadata', () => {
-  assert.match(controller, /setItem\('teledenizio\.playlistParserRevision', '6'\)/);
+  assert.match(controller, /setItem\('teledenizio\.playlistParserRevision', '7'\)/);
   assert.match(controller, /var archiveCounts = Object\.create\(null\), archiveChannels = 0/);
   assert.match(controller, /playlistArchiveMetadataLoaded/);
   assert.match(controller, /archive\.textContent = '◷'/);
+});
+
+test('M3U archive markers include catchup-time and catchup-enable, with header inheritance only when no channel markers exist', () => {
+  const start = controller.indexOf('  function parseM3U(text) {');
+  const end = controller.indexOf('\n  function replaceWithPlaylist(text) {', start);
+  assert.ok(start >= 0 && end > start);
+  const parse = new Function('window', 'tr', controller.slice(start, end) + '\nreturn parseM3U;')({ TeledenizioPlaylistSettings:{ getActive(){ return { archiveType:'flussonic', archiveDays:0 }; } } }, key => key);
+  const perChannel = parse('#EXTM3U\n#EXTINF:-1 catchup-time="10800",Marked\nhttps://stream.test/a.m3u8\n#EXTINF:-1 catchup-enable="0",Disabled\nhttps://stream.test/b.m3u8\n#EXTINF:-1,Unmarked\nhttps://stream.test/c.m3u8');
+  assert.equal(perChannel[0].archiveAvailable, true);
+  assert.equal(perChannel[0].catchupDays, 0.125);
+  assert.equal(perChannel[1].archiveAvailable, false);
+  assert.equal(perChannel[1].archiveDisabled, true);
+  assert.equal(perChannel[1].catchupDays, 0);
+  assert.equal(perChannel[2].archiveAvailable, false);
+  const header = parse('#EXTM3U catchup="flussonic" catchup-days="6"\n#EXTINF:-1,Inherited\nhttps://stream.test/d.m3u8');
+  assert.equal(header[0].archiveAvailable, true);
+  assert.equal(header[0].catchupDays, 6);
 });
 
 test('channel and EPG refresh keep active playback, otherwise select the recent group and last recent item', () => {

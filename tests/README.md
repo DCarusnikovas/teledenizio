@@ -12,7 +12,7 @@ The suite uses Node's built-in test runner and has no third-party dependencies. 
 - Auto EPG matching prioritizes full channel names over duplicated `tvg-id` values when different HD/SD playlist channels share an ID; ordinary unique IDs keep their existing priority.
 - M3U group parsing for mixed `group-title`/`EXTGRP` sources, including `EXTGRP` after `EXTINF`.
 - Streaming XMLTV chunk parsing, raw channel labels and UTC programme times.
-- MSX-only EPG relay fallback: direct provider fetch first by default, optional relay-first setting, exact source allowlist, origin checks, 500 MiB streaming size guard and a strict 100-request-per-IP-per-UTC-day counter. The standalone Tizen page remains unconfigured for the relay.
+- MSX-only provider relay: EPG uses its exact source allowlist and playlist fallback only accepts the Sharavoz HTTPS M3U path; checks cover direct-first behavior, POST body transport, origin checks, redirects, 500 MiB streaming guard, shared 100-request-per-IP-per-UTC-day counter and unchanged standalone Tizen behavior.
 - Flussonic and Xtream catch-up URL generation, including preservation of stream query authorization.
 - View-state capture/restore, missing-group fallback, JavaScript syntax, page script references and removal of the unimplemented backup pane.
 - Time-zone/DST formatting, optional EPG time adjustment, startup splash/search markup, and media-library shortcut readiness gating.

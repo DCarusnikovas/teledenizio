@@ -875,3 +875,7 @@ Sharavoz continues to use Flussonic for catch-up URL generation. The app now use
 # Update 0.7.15 — playlist archive diagnostics and settings navigation
 
 Playlist refresh now records how many channel entries contain archive metadata and their day values, so the TV error console can distinguish missing provider flags from a parse failure before EPG is configured. The normal channel clock remains based only on M3U metadata or a manually selected global duration. Fixed the parser revision written after playlist loads. Settings arrows now move between sidebar and pane, preserve pane/control focus across Back and reopen. `npm test`: 131 passed. Samsung verification is pending. Details: [0.7.15 notes](OPEN_ITEMS_0.7.15.md).
+
+# Update 0.7.16 — wider archive markers and MSX playlist fallback
+
+The archive counter had treated only positive durations as markers. M3U channels can declare archive support separately from a duration, and `catchup-time`/`catchup-enable` were not parsed. The parser now recognizes the documented archive attributes, respects explicit channel opt-outs and header inheritance, and counts support markers independently from duration. Parser revision 7 triggers a reparse of saved channel metadata. MSX now tries a constrained Cloudflare playlist relay after a direct browser fetch fails; standalone Tizen remains direct. `npm test`: see [0.7.16 notes](OPEN_ITEMS_0.7.16.md). Real playlist and Samsung/Android checks remain pending.

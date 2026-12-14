@@ -261,7 +261,7 @@
       button.appendChild(logo); button.appendChild(channelName);
       if (favoriteDraft) {
         var star = document.createElement('span'); star.className = 'favorite-star' + (isFavorite(channel) ? ' active' : ''); star.textContent = isFavorite(channel) ? '★' : '☆'; star.setAttribute('aria-label', tr(isFavorite(channel) ? 'favorite' : 'notFavorite')); button.appendChild(star);
-      } else if (archiveDaysFor(channel) > 0) {
+      } else if (channel.archiveAvailable || archiveDaysFor(channel) > 0) {
         var archive = document.createElement('span'); archive.className = 'archive-indicator'; archive.textContent = '◷'; archive.setAttribute('aria-label', tr('archiveAvailable')); archive.title = tr('archiveAvailable'); button.appendChild(archive);
       }
       button.addEventListener('click', function () { state.index = Number(this.dataset.index); if (favoriteDraft) toggleFavorite(this._channel); else { selectChannel(this._channel); updatePlayingHighlight(); } });
@@ -392,17 +392,17 @@
     var guideToKeep = guideChannel ? { identity:lastChannelIdentity(guideChannel), group:guideChannel.group || '' } : null;
     var focusBeforeRefresh = document.activeElement;
     if (!playbackToKeep) document.getElementById('player-status').textContent = tr('playlistLoading');
-    return fetch(target).then(function (response) { if (!response.ok) throw new Error('HTTP ' + response.status); return response.text(); }).then(function (text) {
+    return window.TeledenizioPlaylistFetch.fetchText(target).then(function (text) {
       var parsed = parseM3U(text);
       if (!parsed.length) throw new Error(tr('playlistNoChannels'));
       channels = parsed;
       var archiveCounts = Object.create(null), archiveChannels = 0;
-      parsed.forEach(function (channel) { var days = Number(channel.catchupDays) || 0; if (days > 0) { archiveChannels++; archiveCounts[days] = (archiveCounts[days] || 0) + 1; } });
+      parsed.forEach(function (channel) { var days = Number(channel.catchupDays) || 0; if (channel.archiveAvailable || days > 0) archiveChannels++; if (days > 0) archiveCounts[days] = (archiveCounts[days] || 0) + 1; });
       var archiveDepthSummary = Object.keys(archiveCounts).sort(function (a, b) { return Number(a) - Number(b); }).map(function (days) { return days + 'd: ' + archiveCounts[days]; }).join(', ') || '0';
       if (window.TeledenizioDiagnostics) window.TeledenizioDiagnostics.record('info', tr('diagPlaylist'), tr('playlistArchiveMetadataLoaded').replace('{channels}', archiveChannels).replace('{total}', parsed.length).replace('{depths}', archiveDepthSummary));
       startupPending = false; window.TeledenizioStartupScreen.hide();
       localStorage.setItem('teledenizio.channels', JSON.stringify(channels));
-      localStorage.setItem('teledenizio.playlistParserRevision', '6');
+      localStorage.setItem('teledenizio.playlistParserRevision', '7');
       var activePlaylist = window.TeledenizioPlaylistSettings && window.TeledenizioPlaylistSettings.getActive();
       if (activePlaylist) { activePlaylist.epgUrl = parsed.epgUrl || ''; activePlaylist.lastUpdated = Date.now(); window.TeledenizioPlaylistSettings.save(); }
       if (parsed.epgUrl) localStorage.setItem('teledenizio.epgUrl', parsed.epgUrl);
@@ -457,7 +457,7 @@
   function refreshOnLaunch() {
     var active = window.TeledenizioPlaylistSettings && window.TeledenizioPlaylistSettings.getActive();
     var url = active ? active.url : (localStorage.getItem('teledenizio.playlistUrl') || ''), policy = active ? active.refresh : (localStorage.getItem('teledenizio.refresh') || 'startup');
-    var parserNeedsRefresh = localStorage.getItem('teledenizio.playlistParserRevision') !== '6';
+    var parserNeedsRefresh = localStorage.getItem('teledenizio.playlistParserRevision') !== '7';
     if (url && (startupPending || parserNeedsRefresh || refreshDue(policy, active))) refreshPlaylist(url, false, true).catch(function () {});
     else if (active && active.loadEpg !== false && channels.length) window.TeledenizioEPG.refresh(getEpgChannels(), { playlistEpgUrl:active.epgUrl || '', loadFromPlaylist:true, assignment:active.allEpg === false ? 'selected' : 'all', selectedIds:active.epgSourceIds || [] }).then(function (result) { persistEpgChanges(result, active); window.TeledenizioEPGSettings.syncStatus(); }).catch(function (error) { logError('EPG при запуске', error); });
     else window.TeledenizioStartupScreen.hide();
@@ -574,18 +574,46 @@
   function closeChoice() { window.TeledenizioRemoteControls.closeChoice(); }
 
   function parseM3U(text) {
-    var lines = text.replace(/^\uFEFF/, '').split(/\r?\n/), result = [], item = null, epgUrl = '', pendingGroup = '', hasGroupTitle = false, hasExtgrp = false, archiveDaysDefault = 0;
+    var lines = text.replace(/^\uFEFF/, '').split(/\r?\n/), result = [], item = null, epgUrl = '', pendingGroup = '', hasGroupTitle = false, hasExtgrp = false, archiveDaysDefault = 0, headerArchiveEnabled = false, hasChannelArchiveMarker = false;
     var activeSettings = window.TeledenizioPlaylistSettings && window.TeledenizioPlaylistSettings.getActive(), archiveDefault = activeSettings ? activeSettings.archiveType : 'auto';
     function genericGroup(value) { return !value || /^(без группы|ungrouped|no group|unknown)$/i.test(value.trim()); }
+    function attributes(line) {
+      var values = Object.create(null), pattern = /([^\s,=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s,]+))/g, match;
+      while ((match = pattern.exec(line))) values[match[1].toLowerCase()] = match[2] !== undefined ? match[2] : match[3] !== undefined ? match[3] : match[4];
+      return values;
+    }
+    function has(values, name) { return Object.prototype.hasOwnProperty.call(values, name); }
+    function archiveMetadata(values, inheritedDays) {
+      var daysCandidates = [Number(values['catchup-days']), Number(values['tvg-rec']), Number(values.timeshift)].filter(function (value) { return isFinite(value) && value > 0; });
+      var catchupTime = Number(values['catchup-time']);
+      if (isFinite(catchupTime) && catchupTime > 0) daysCandidates.push(catchupTime / 86400);
+      var hasDurationAttribute = has(values, 'catchup-days') || has(values, 'catchup-time') || has(values, 'tvg-rec') || has(values, 'timeshift');
+      var type = String(values['catchup-type'] || values.catchup || '').toLowerCase();
+      var hasPositiveMarker = !!type && !/^(?:0|false|off|none|disabled)$/i.test(type)
+        || has(values, 'catchup-source')
+        || (has(values, 'catchup-enable') && String(values['catchup-enable']) === '1')
+        || daysCandidates.length > 0
+        || (has(values, 'tvg-rec') && Number(values['tvg-rec']) === 1);
+      var explicitlyDisabled = (has(values, 'catchup-enable') && String(values['catchup-enable']) === '0')
+        || (has(values, 'catchup-days') && Number(values['catchup-days']) === 0)
+        || (has(values, 'catchup-time') && Number(values['catchup-time']) === 0)
+        || (has(values, 'timeshift') && Number(values.timeshift) === 0)
+        || (has(values, 'tvg-rec') && Number(values['tvg-rec']) === 0)
+        || /^(?:0|false|off|none|disabled)$/i.test(type);
+      var days = explicitlyDisabled ? 0 : daysCandidates.length ? Math.max.apply(Math, daysCandidates) : hasDurationAttribute ? 0 : inheritedDays;
+      return { days:days, marker:has(values, 'catchup') || has(values, 'catchup-type') || has(values, 'catchup-days') || has(values, 'catchup-time') || has(values, 'catchup-source') || has(values, 'catchup-enable') || has(values, 'tvg-rec') || has(values, 'timeshift'), available:!explicitlyDisabled && hasPositiveMarker, disabled:explicitlyDisabled };
+    }
     lines.forEach(function (line) {
       line = line.trim();
       if (!line) return;
       if (/^#EXTM3U/i.test(line)) {
-        var epg = line.match(/(?:x-tvg-url|url-tvg)="([^"]+)"/i); if (epg) epgUrl = epg[1];
-        var playlistCatchup = (line.match(/(?:catchup|catchup-type)="([^"]+)"/i)||[,''])[1].toLowerCase();
+        var headerAttrs = attributes(line), epg = headerAttrs['x-tvg-url'] || headerAttrs['url-tvg']; if (epg) epgUrl = epg;
+        var playlistCatchup = String(headerAttrs['catchup-type'] || headerAttrs.catchup || '').toLowerCase();
         if (archiveDefault === 'auto' && playlistCatchup) archiveDefault = playlistCatchup === 'fs' || playlistCatchup.indexOf('flussonic') === 0 ? 'flussonic' : (playlistCatchup === 'xc' || playlistCatchup === 'xtream' ? 'xc' : playlistCatchup);
-        var headerTimeshift = Number((line.match(/(?:catchup-days|tvg-rec|timeshift)="([^"]+)"/i)||[,'0'])[1]) || 0;
-        if (headerTimeshift > 0) { archiveDaysDefault = headerTimeshift; if (archiveDefault === 'auto' && !playlistCatchup) archiveDefault = 'flussonic'; }
+        var headerMetadata = archiveMetadata(headerAttrs, 0);
+        archiveDaysDefault = headerMetadata.days || 0;
+        headerArchiveEnabled = headerMetadata.available;
+        if (archiveDaysDefault > 0 && archiveDefault === 'auto' && !playlistCatchup) archiveDefault = 'flussonic';
         return;
       }
       if (/^#EXTGRP:/i.test(line)) {
@@ -598,25 +626,29 @@
         return;
       }
       if (line.indexOf('#EXTINF:') === 0) {
-        var comma = line.indexOf(','), attrs = line.slice(0, comma > -1 ? comma : line.length), name = comma > -1 ? line.slice(comma + 1).trim() : tr('unnamed');
-        var groupTitleMatch = attrs.match(/group-title\s*=\s*"?([^",]*)/i), groupTitle = groupTitleMatch ? groupTitleMatch[1].trim() : '';
+        var comma = line.indexOf(','), attrs = line.slice(0, comma > -1 ? comma : line.length), attrValues = attributes(attrs), name = comma > -1 ? line.slice(comma + 1).trim() : tr('unnamed');
+        var groupTitle = String(attrValues['group-title'] || '').trim();
         if (groupTitle) hasGroupTitle = true;
         var group = genericGroup(groupTitle) ? (pendingGroup || groupTitle || tr('ungrouped')) : groupTitle;
-        var logo = (attrs.match(/tvg-logo="([^"]*)"/i) || [,''])[1];
-        var catchupAttr = (attrs.match(/(?:catchup|catchup-type)="([^"]*)"/i) || [,''])[1].toLowerCase();
+        var logo = attrValues['tvg-logo'] || '';
+        var catchupAttr = String(attrValues['catchup-type'] || attrValues.catchup || '').toLowerCase();
         if (catchupAttr === 'fs' || catchupAttr.indexOf('flussonic') === 0) catchupAttr = 'flussonic';
         else if (catchupAttr === 'shift') catchupAttr = 'shift';
         else if (catchupAttr === 'xtream') catchupAttr = 'xc';
-        var catchupSource = (attrs.match(/catchup-source="([^"]*)"/i) || [,''])[1];
-        var timeshiftDays = Number((attrs.match(/timeshift\s*=\s*"?([^"\s,]*)/i) || [,'0'])[1]) || 0;
-        var catchupDays = Number((attrs.match(/catchup-days\s*=\s*"?([^"\s,]*)/i) || [,'0'])[1]) || Number((attrs.match(/tvg-rec\s*=\s*"?([^"\s,]*)/i) || [,'0'])[1]) || timeshiftDays || archiveDaysDefault;
-        if (!catchupAttr && timeshiftDays && archiveDefault === 'auto') catchupAttr = 'flussonic';
-        item = { name:name, group:group.toLowerCase().replace(/\s+/g,'_'), groupLabel:group, groupTitle:groupTitle, groupTitlePresent:!!groupTitle, type:'M3U/M3U8', logo:logo, tvgId:(attrs.match(/tvg-id="([^"]*)"/i)||[,''])[1], tvgName:(attrs.match(/tvg-name="([^"]*)"/i)||[,''])[1], tvgShift:Number((attrs.match(/tvg-shift="([^"]*)"/i)||[,'0'])[1]) || 0, url:'', program:tr('epgNotLoaded'), catchupType:archiveDefault !== 'auto' ? archiveDefault : (catchupAttr || archiveDefault), catchupSource:catchupSource, catchupDays:catchupDays };
+        var catchupSource = attrValues['catchup-source'] || '';
+        var archiveInfo = archiveMetadata(attrValues, archiveDaysDefault);
+        var catchupDays = archiveInfo.days;
+        if (archiveInfo.marker) hasChannelArchiveMarker = true;
+        if (!catchupAttr && Number(attrValues.timeshift) > 0 && archiveDefault === 'auto') catchupAttr = 'flussonic';
+        item = { name:name, group:group.toLowerCase().replace(/\s+/g,'_'), groupLabel:group, groupTitle:groupTitle, groupTitlePresent:!!groupTitle, type:'M3U/M3U8', logo:logo, tvgId:attrValues['tvg-id'] || '', tvgName:attrValues['tvg-name'] || '', tvgShift:Number(attrValues['tvg-shift']) || 0, url:'', program:tr('epgNotLoaded'), catchupType:archiveDefault !== 'auto' ? archiveDefault : (catchupAttr || archiveDefault), catchupSource:catchupSource, catchupDays:catchupDays, archiveAvailable:archiveInfo.available, archiveDisabled:archiveInfo.disabled, archiveMarkerPresent:archiveInfo.marker };
         pendingGroup = '';
       } else if (line.charAt(0) !== '#' && item) { item.url = line; result.push(item); item = null; }
     });
     result.epgUrl = epgUrl;
-    result.forEach(function (channel) { delete channel.groupTitlePresent; delete channel.groupTitle; });
+    result.forEach(function (channel) {
+      if (!channel.archiveMarkerPresent) channel.archiveAvailable = headerArchiveEnabled && !hasChannelArchiveMarker;
+      delete channel.archiveMarkerPresent; delete channel.groupTitlePresent; delete channel.groupTitle;
+    });
     result.groupMode = hasGroupTitle && hasExtgrp ? 'group-title+extgrp-fallback' : (hasGroupTitle ? 'group-title' : (hasExtgrp ? 'extgrp' : 'none'));
     return result;
   }
@@ -628,7 +660,7 @@
     refreshFavoriteScope(); migrateFavoriteKeys();
     state.group = 'all'; state.index = 0;
     localStorage.setItem('teledenizio.channels', JSON.stringify(channels));
-      localStorage.setItem('teledenizio.playlistParserRevision', '6');
+      localStorage.setItem('teledenizio.playlistParserRevision', '7');
     localStorage.setItem('teledenizio.playlistCacheAt', String(Date.now()));
     document.getElementById('playlist-modal').classList.add('hidden');
     document.getElementById('player-status').textContent = tr('playlistChannelsLoaded').replace('{count}', channels.length);
@@ -738,6 +770,7 @@
     try { var saved = JSON.parse(localStorage.getItem(guideCacheKey()) || 'null'); if (saved && saved.identity === lastChannelIdentity(channel)) localStorage.removeItem(guideCacheKey()); } catch (_) {}
   }
   function archiveDaysFor(channel) {
+    if (channel && channel.archiveDisabled) return 0;
     var active = window.TeledenizioPlaylistSettings && window.TeledenizioPlaylistSettings.getActive();
     var configured = Number(active && active.archiveDays) || 0;
     return Math.min(7, Math.max(0, configured || Number(channel && channel.catchupDays) || 0));

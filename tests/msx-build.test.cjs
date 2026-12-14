@@ -56,6 +56,15 @@ test('MSX build injects an optional EPG relay without changing the source Tizen 
     cwd:root, encoding:'utf8', env:Object.assign({}, process.env, { MSX_BASE_URL:'https://demo.invalid', EPG_RELAY_URL:'https://epg-relay.invalid' })
   });
   assert.equal(built.status, 0, built.stderr);
-  assert.match(fs.readFileSync(path.join(output, 'index.html'), 'utf8'), /TELEDENIZIO_CONFIG=\{epgRelayUrl:"https:\/\/epg-relay\.invalid"\}/);
+  assert.match(fs.readFileSync(path.join(output, 'index.html'), 'utf8'), /TELEDENIZIO_CONFIG=\{"epgRelayUrl":"https:\/\/epg-relay\.invalid","playlistRelayUrl":""\}/);
   assert.doesNotMatch(fs.readFileSync(path.join(root, 'tizen-app', 'index.html'), 'utf8'), /TELEDENIZIO_CONFIG/);
+});
+
+test('MSX build can configure a playlist relay while leaving Tizen defaults unconfigured', () => {
+  const built = spawnSync(process.execPath, [path.join(root, 'scripts', 'build-msx.cjs')], {
+    cwd:root, encoding:'utf8', env:Object.assign({}, process.env, { MSX_BASE_URL:'https://demo.invalid', PLAYLIST_RELAY_URL:'https://relay.example' })
+  });
+  assert.equal(built.status, 0, built.stderr);
+  assert.match(fs.readFileSync(path.join(output, 'index.html'), 'utf8'), /TELEDENIZIO_CONFIG=\{"epgRelayUrl":"","playlistRelayUrl":"https:\/\/relay\.example"\}/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, 'tizen-app', 'index.html'), 'utf8'), /playlistRelayUrl/);
 });

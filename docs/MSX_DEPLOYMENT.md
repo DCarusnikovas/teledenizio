@@ -12,17 +12,19 @@ The diagnostics page reports detected platform APIs, MSX launch marker, native H
 
 The MSX build sends `Cache-Control: no-store` and `CDN-Cache-Control: no-store`, plus `X-Robots-Tag: noindex, nofollow, noarchive`. The build does not register a service worker. These headers ask browsers and intermediary caches not to retain responses and tell search crawlers not to index the site. They do not make the URL private or add a password. Anyone with the URL can open it.
 
-## EPG request fallback
+## Provider request fallback
 
-The MSX build can use a small EPG relay when a browser blocks a supported feed because of CORS. By default, the app requests the provider directly first and retries through the relay only after a network-level failure. An option in Program Guide settings can make MSX use the relay first. This setting and relay configuration are absent from the standalone Tizen build.
+The MSX build can use the Cloudflare Worker relay for the two supported EPG feeds and Sharavoz M3U playlists when the browser blocks direct access because of CORS. For a playlist, the app tries the provider directly first and sends the URL in a small POST body to `/playlist` only after a fetch/network failure. The Worker accepts HTTPS URLs only for the exact `link-pile.ch/iptv/p/<key>/Playlist[.ott|.siptv].m3u[8]` path family, follows only redirects that remain inside that allowlist, and does not log or persist the playlist URL or body in application code. Cloudflare still processes the request at runtime; the key is not embedded in the repository or deployed app bundle.
 
-The relay accepts only the Sharavoz and Uspeh EPG source IDs; it does not accept arbitrary URLs and does not handle playlists. It streams responses with a 500 MiB maximum and permits up to 100 requests per client IP per UTC day. The daily counter stores a hash of the IP, not the raw address. A home network shares one allowance, while a changing mobile IP may receive a new one. The app still parses and caches guide data locally.
+The relay accepts only the Sharavoz and Uspeh EPG source IDs for guide requests; it does not accept arbitrary feed URLs. EPG and playlist relay requests share a 100-request-per-client-IP daily quota and a 500 MiB streamed response maximum. The daily counter stores a hash of the IP, not the raw address. A home network shares one allowance, while a changing mobile IP may receive a new one. The app still parses and caches guide data locally. Relay configuration is injected into the MSX build only; standalone Tizen continues to request playlists directly.
 
 ## Build and local validation
 
 ```powershell
 npm test
 $env:MSX_BASE_URL = 'https://your-host.example'
+$env:EPG_RELAY_URL = 'https://your-worker.example'
+$env:PLAYLIST_RELAY_URL = 'https://your-worker.example'
 npm run build:msx
 ```
 

@@ -54,6 +54,76 @@ test('relay rejects requests from unconfigured origins before contacting an EPG 
   } finally { global.fetch = originalFetch; }
 });
 
+test('playlist relay accepts only HTTPS Sharavoz playlist paths and returns the M3U with CORS', async () => {
+  const originalFetch = global.fetch, requested = [];
+  global.fetch = async (url, options) => {
+    requested.push({ url, options });
+    return new Response('#EXTM3U\n#EXTINF:-1,Demo\nhttps://stream.example/live', { status:200, headers:{ 'Content-Length':'52' } });
+  };
+  try {
+    const handler = relayModule.default.fetch;
+    const env = {
+      ALLOWED_ORIGINS:'https://app.example', CLIENT_IP_HEADER:'x-client-ip',
+      DAILY_LIMITER:{ idFromName(name) { return name; }, get() { return { fetch:async () => new Response('{}', { status:200 }) }; } }
+    };
+    const playlistUrl = 'https://link-pile.ch/iptv/p/testKey/Playlist.ott.m3u';
+    const response = await handler(new Request('https://relay.example/playlist', { method:'POST', headers:{ Origin:'https://app.example', 'Content-Type':'text/plain;charset=UTF-8', 'x-client-ip':'192.0.2.7' }, body:playlistUrl }), env);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('Access-Control-Allow-Origin'), 'https://app.example');
+    assert.match(response.headers.get('Content-Type'), /mpegurl/);
+    assert.match(await response.text(), /^#EXTM3U/);
+    assert.equal(requested[0].url, playlistUrl);
+    assert.equal(requested[0].options.redirect, 'manual');
+    assert.equal(relayModule.allowedPlaylistUrl('http://link-pile.ch/iptv/p/key/Playlist.ott.m3u'), null);
+    assert.equal(relayModule.allowedPlaylistUrl('https://attacker.example/iptv/p/key/Playlist.ott.m3u'), null);
+    assert.equal(relayModule.allowedPlaylistUrl('https://link-pile.ch/iptv/p/key/other.m3u'), null);
+  } finally { global.fetch = originalFetch; }
+});
+
+test('playlist relay rejects unapproved origins and source URLs without contacting upstream', async () => {
+  const originalFetch = global.fetch;
+  global.fetch = async () => { throw new Error('unexpected upstream request'); };
+  try {
+    const env = { ALLOWED_ORIGINS:'https://app.example' };
+    const forbiddenOrigin = await relayModule.default.fetch(new Request('https://relay.example/playlist', { method:'POST', headers:{ Origin:'https://other.example' }, body:'https://link-pile.ch/iptv/p/key/Playlist.ott.m3u' }), env);
+    assert.equal(forbiddenOrigin.status, 403);
+    const invalidUrl = await relayModule.default.fetch(new Request('https://relay.example/playlist', { method:'POST', headers:{ Origin:'https://app.example' }, body:'https://attacker.example/file' }), env);
+    assert.equal(invalidUrl.status, 404);
+  } finally { global.fetch = originalFetch; }
+});
+
+test('MSX playlist fetching tries the provider first and posts the URL to the relay only after a network failure', async () => {
+  const calls = [];
+  const app = loadBrowserScript(path.resolve(__dirname, '../tizen-app/js/playlist/playlist-fetch.js'), {
+    TELEDENIZIO_CONFIG:{ playlistRelayUrl:'https://relay.example' },
+    fetch:async (url, options) => {
+      calls.push({ url, options });
+      if (calls.length === 1) { const error = new TypeError('Failed to fetch'); throw error; }
+      return new Response('#EXTM3U', { status:200 });
+    }
+  });
+  const playlistUrl = 'https://link-pile.ch/iptv/p/testKey/Playlist.ott.m3u';
+  assert.equal(await app.TeledenizioPlaylistFetch.fetchText(playlistUrl), '#EXTM3U');
+  assert.equal(calls[0].url, playlistUrl);
+  assert.equal(calls[1].url, 'https://relay.example/playlist');
+  assert.equal(calls[1].options.method, 'POST');
+  assert.equal(calls[1].options.body, playlistUrl);
+});
+
+test('playlist fetching does not relay HTTP errors or use the relay in standalone Tizen', async () => {
+  let calls = 0;
+  const httpFailure = loadBrowserScript(path.resolve(__dirname, '../tizen-app/js/playlist/playlist-fetch.js'), {
+    TELEDENIZIO_CONFIG:{ playlistRelayUrl:'https://relay.example' },
+    fetch:async () => { calls++; return new Response('denied', { status:403 }); }
+  });
+  await assert.rejects(httpFailure.TeledenizioPlaylistFetch.fetchText('https://link-pile.ch/iptv/p/key/Playlist.ott.m3u'), /HTTP 403/);
+  assert.equal(calls, 1);
+  const standalone = loadBrowserScript(path.resolve(__dirname, '../tizen-app/js/playlist/playlist-fetch.js'), {
+    fetch:async () => { const error = new TypeError('Failed to fetch'); throw error; }
+  });
+  await assert.rejects(standalone.TeledenizioPlaylistFetch.fetchText('https://link-pile.ch/iptv/p/key/Playlist.ott.m3u'), /Failed to fetch/);
+});
+
 test('relay rejects an advertised response above the configured 500 MiB maximum', async () => {
   const originalFetch = global.fetch;
   global.fetch = async () => new Response(null, { status:200, headers:{ 'Content-Length':String(relayModule.MAX_BYTES + 1) } });

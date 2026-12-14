@@ -6,7 +6,7 @@ const SOURCES = Object.freeze({
 
 function corsHeaders(origin, allowedOrigins) {
   const headers = new Headers({
-    'Access-Control-Allow-Methods':'GET, OPTIONS',
+    'Access-Control-Allow-Methods':'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers':'Content-Type',
     'Access-Control-Max-Age':'86400',
     'Vary':'Origin',
@@ -22,7 +22,7 @@ function limitedBody(body, limit) {
   return body.pipeThrough(new TransformStream({
     transform(chunk, controller) {
       total += chunk.byteLength;
-      if (total > limit) throw new RangeError('EPG response exceeds the configured size limit.');
+      if (total > limit) throw new RangeError('Upstream response exceeds the configured size limit.');
       controller.enqueue(chunk);
     }
   }));
@@ -54,6 +54,42 @@ export class DailyIpQuota {
 
 export { MAX_BYTES, SOURCES, limitedBody };
 
+export function allowedPlaylistUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.hostname.toLowerCase() === 'link-pile.ch' && !url.port && !url.username && !url.password
+      && /^\/iptv\/p\/[a-z0-9_-]+\/playlist(?:\.(?:ott|siptv))?\.m3u8?$/i.test(url.pathname) ? url : null;
+  } catch (_) { return null; }
+}
+
+async function checkDailyQuota(request, env, headers) {
+  const clientIpHeader = String(env.CLIENT_IP_HEADER || '').trim();
+  const clientIp = clientIpHeader && request.headers.get(clientIpHeader);
+  if (!clientIp || !env.DAILY_LIMITER) return new Response('Request limit is unavailable.', { status:503, headers });
+  const ipHash = await hashIp(clientIp);
+  const quotaId = env.DAILY_LIMITER.idFromName(ipHash);
+  const quota = await env.DAILY_LIMITER.get(quotaId).fetch('https://quota.internal/' + new Date().toISOString().slice(0, 10));
+  if (!quota.ok) {
+    headers.set('Retry-After', String(Math.ceil((Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() + 1) - Date.now()) / 1000)));
+    return new Response('Daily relay request limit reached (100 per IP).', { status:429, headers });
+  }
+  return null;
+}
+
+async function fetchPlaylist(target) {
+  let url = target;
+  for (let redirects = 0; redirects <= 3; redirects++) {
+    const response = await fetch(url.href, { headers:{ 'Accept':'application/vnd.apple.mpegurl, audio/x-mpegurl, audio/mpegurl, text/plain, */*' }, redirect:'manual' });
+    if (response.status < 300 || response.status >= 400) return response;
+    const location = response.headers.get('Location');
+    if (!location || redirects === 3) return response;
+    const next = allowedPlaylistUrl(new URL(location, url).href);
+    if (!next) return new Response('Playlist redirect is outside the provider allowlist.', { status:502 });
+    url = next;
+  }
+  return new Response('Too many playlist redirects.', { status:502 });
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
@@ -61,22 +97,37 @@ export default {
     const headers = corsHeaders(origin, allowedOrigins);
     if (!allowedOrigins.has(origin)) return new Response('Origin is not allowed.', { status:403, headers });
     if (request.method === 'OPTIONS') return new Response(null, { status:204, headers });
+    const requestUrl = new URL(request.url);
+    const playlistRequest = requestUrl.pathname.replace(/\/+$/, '') === '/playlist';
+    if (playlistRequest) {
+      if (request.method !== 'POST') return new Response('Method not allowed.', { status:405, headers });
+      const length = Number(request.headers.get('Content-Length') || 0);
+      if (length > 4096) return new Response('Playlist URL is too long.', { status:413, headers });
+      let rawUrl;
+      try { rawUrl = (await request.text()).trim(); } catch (_) { return new Response('Playlist URL could not be read.', { status:400, headers }); }
+      if (rawUrl.length > 4096) return new Response('Playlist URL is too long.', { status:413, headers });
+      const target = allowedPlaylistUrl(rawUrl);
+      if (!target) return new Response('Playlist source is not on the allowlist.', { status:404, headers });
+      const limited = await checkDailyQuota(request, env, headers);
+      if (limited) return limited;
+      let upstream;
+      try { upstream = await fetchPlaylist(target); } catch (_) { return new Response('The playlist source could not be reached.', { status:502, headers }); }
+      if (!upstream.ok) return new Response('The playlist source returned HTTP ' + upstream.status + '.', { status:502, headers });
+      const advertised = Number(upstream.headers.get('Content-Length') || 0);
+      if (advertised > MAX_BYTES) return new Response('Playlist exceeds the 500 MiB size limit.', { status:413, headers });
+      if (!upstream.body) return new Response('The playlist source returned an empty response.', { status:502, headers });
+      headers.set('Content-Type', 'application/vnd.apple.mpegurl; charset=utf-8');
+      headers.set('X-Playlist-Size-Limit', String(MAX_BYTES));
+      return new Response(limitedBody(upstream.body, MAX_BYTES), { status:200, headers });
+    }
     if (request.method !== 'GET') return new Response('Method not allowed.', { status:405, headers });
 
-    const sourceId = new URL(request.url).searchParams.get('source') || '';
+    const sourceId = requestUrl.searchParams.get('source') || '';
     const source = SOURCES[sourceId];
     if (!source) return new Response('EPG source is not on the allowlist.', { status:404, headers });
 
-    const clientIpHeader = String(env.CLIENT_IP_HEADER || '').trim();
-    const clientIp = clientIpHeader && request.headers.get(clientIpHeader);
-    if (!clientIp || !env.DAILY_LIMITER) return new Response('Request limit is unavailable.', { status:503, headers });
-    const ipHash = await hashIp(clientIp);
-    const quotaId = env.DAILY_LIMITER.idFromName(ipHash);
-    const quota = await env.DAILY_LIMITER.get(quotaId).fetch('https://quota.internal/' + new Date().toISOString().slice(0, 10));
-    if (!quota.ok) {
-      headers.set('Retry-After', String(Math.ceil((Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() + 1) - Date.now()) / 1000)));
-      return new Response('Daily EPG request limit reached (100 per IP).', { status:429, headers });
-    }
+    const limited = await checkDailyQuota(request, env, headers);
+    if (limited) return limited;
 
     let upstream;
     try {
